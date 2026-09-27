@@ -12,7 +12,7 @@ export default async (request: Request, context: Context) => {
     const key = env('OPENAI_API_KEY');
     const base = env('OPENAI_BASE_URL');
     if (!key || !base) throw new Error('AI Gateway is unavailable for this Netlify site');
-    const ai = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
+    const ai = await fetch(`${base.replace(/\/$/, '')}/v1/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
