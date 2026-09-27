@@ -9,12 +9,12 @@
   <link rel="icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="proposal.css">
   <script defer src="proposals.js"></script>
 </head>
 <body class="workspace-page">
-  <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><span class="brand-mark">&lt;/&gt;</span><span>pronto<span class="brand-accent">/code</span></span></a><span class="topbar-label">Proposal workspace <span class="private-chip">Private</span></span></header>
+  <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><img src="logo-badge.png" alt="Pronto Code"></a><span class="topbar-label">Proposal workspace <span class="private-chip">Private</span></span></header>
   <main class="workspace-shell">
     <section id="login" class="login-card" aria-labelledby="login-title">
       <div class="eyebrow">PRONTO CODE / SALES</div>
@@ -32,12 +32,11 @@
       </aside>
       <div class="work-panel">
         <div id="notice" class="message" role="status" hidden></div>
-        <section class="create-panel" aria-labelledby="create-title">
-          <div class="panel-head"><div><div class="eyebrow">NEW PROPOSAL</div><h1 id="create-title">Start with a call transcript.</h1></div><span class="step-chip">01 / GENERATE</span></div>
-          <p>Paste a sales call transcript. A draft will appear in your inbox for review before it can be shared.</p>
-          <label class="field-label" for="transcript">Call transcript</label>
-          <textarea id="transcript" rows="6" placeholder="Paste the conversation here, including client needs, scope, pricing, and next steps…"></textarea>
-          <div class="create-actions"><label class="upload-button" for="transcript-file">Upload .txt file<input id="transcript-file" type="file" accept=".txt,text/plain" hidden></label><span id="transcript-count" class="muted small">0 characters</span><button id="generate" class="button primary" type="button">Generate draft <span aria-hidden="true">↗</span></button></div>
+        <section id="empty-state" class="create-panel" aria-labelledby="empty-title">
+          <div class="eyebrow">FATHOM → PRONTO CODE</div>
+          <h1 id="empty-title">Proposals appear here after your calls.</h1>
+          <p>When Fathom sends an external call transcript, Pronto Code creates a draft automatically. Select a proposal from the inbox to review and publish it.</p>
+          <span class="step-chip">AUTOMATIC INTAKE</span>
         </section>
         <section id="editor" class="editor-panel" aria-labelledby="editor-title" hidden>
           <div class="panel-head editor-head"><div><div class="eyebrow">REVIEW &amp; SHARE</div><h2 id="editor-title">Proposal draft</h2></div><span id="editor-status" class="status-chip"></span></div>
@@ -61,7 +60,7 @@
           <label class="wide-label">Terms<textarea id="f-terms" rows="4"></textarea></label>
           <details class="source-details"><summary>Source transcript</summary><pre id="source-transcript"></pre></details>
           <div class="editor-actions"><button id="retry" class="button secondary" type="button" hidden>Retry generation</button><button id="save" class="button secondary" type="button">Save changes</button><button id="publish" class="button primary" type="button">Publish client link <span aria-hidden="true">↗</span></button><button id="unpublish" class="button secondary" type="button" hidden>Unpublish to edit</button></div>
-          <div id="share-box" class="share-box" hidden><div><strong>Client link is ready</strong><p>Share this link only with the intended client. Anyone with the link can view the proposal.</p><a id="client-link" href="#" target="_blank" rel="noopener noreferrer"></a></div><button id="copy-link" class="button secondary" type="button">Copy link</button></div>
+          <div id="share-box" class="share-box" hidden><div><strong>Client access is ready</strong><p>Send the link and access token to the intended client. Both are needed to view the proposal.</p><div class="share-row"><a id="client-link" href="#" target="_blank" rel="noopener noreferrer"></a><button id="copy-link" class="button secondary" type="button">Copy link</button></div><div class="share-row"><code id="client-token"></code><button id="copy-token" class="button secondary" type="button">Copy token</button></div></div></div>
         </section>
       </div>
     </div>

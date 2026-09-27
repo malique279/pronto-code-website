@@ -15,8 +15,8 @@ export type Package = {
 
 export type Proposal = {
   id: string;
-  status: 'queued' | 'draft' | 'published' | 'signed' | 'paid' | 'error';
-  source: 'manual' | 'fathom';
+  status: 'queued' | 'draft' | 'published' | 'signed' | 'error';
+  source: 'fathom';
   sourceId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -39,10 +39,9 @@ export type Proposal = {
   terms: string;
   reviewQuestions: string[];
   generationError?: string;
+  accessToken?: string;
   publishedAt?: string;
   signature?: { name: string; email: string; packageId: string; signedAt: string; consent: string };
-  stripeSessionId?: string;
-  paidAt?: string;
 };
 
 export function env(name: string): string {
@@ -80,10 +79,10 @@ export async function listProposals(context: Context): Promise<Proposal[]> {
   return items.filter((item): item is Proposal => !!item).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function newProposal(transcript: string, source: 'manual' | 'fathom', sourceId: string | null, id?: string): Proposal {
+export function newProposal(transcript: string, sourceId: string, id?: string): Proposal {
   const now = new Date().toISOString();
   return {
-    id: id || randomBytes(24).toString('base64url'), status: 'queued', source, sourceId,
+    id: id || randomBytes(24).toString('base64url'), status: 'queued', source: 'fathom', sourceId,
     createdAt: now, updatedAt: now, version: 1, transcript,
     title: '', clientName: '', contactName: '', contactEmail: '', preparedBy: 'Pronto Code', validUntil: '',
     summary: '', challenges: [], outcomes: [], deliverables: [], timeline: '', packages: [],
@@ -151,17 +150,26 @@ export function authorized(request: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+export function clientAuthorized(request: Request, proposal: Proposal): boolean {
+  const actual = request.headers.get('x-proposal-token') || '';
+  const expected = proposal.accessToken || '';
+  if (!actual || !expected) return false;
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function noIndexHeaders(): Record<string, string> {
   return { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' };
 }
 
 export function publicProposal(proposal: Proposal) {
-  const { transcript, sourceId, generationError, reviewQuestions, stripeSessionId, signature, ...safe } = proposal;
-  void transcript; void sourceId; void generationError; void reviewQuestions; void stripeSessionId;
+  const { transcript, sourceId, generationError, reviewQuestions, accessToken, signature, ...safe } = proposal;
+  void transcript; void sourceId; void generationError; void reviewQuestions;
+  void accessToken;
   return {
     ...safe,
-    signature: signature ? { name: signature.name, packageId: signature.packageId, signedAt: signature.signedAt } : undefined,
-    checkoutAvailable: !!env('STRIPE_SECRET_KEY') && !!env('STRIPE_WEBHOOK_SECRET')
+    signature: signature ? { name: signature.name, packageId: signature.packageId, signedAt: signature.signedAt } : undefined
   };
 }
 

@@ -2,6 +2,7 @@ const root = document.getElementById('proposal-root');
 const params = new URLSearchParams(location.search);
 const id = params.get('id') || '';
 let proposal = null;
+let clientToken = sessionStorage.getItem(`pc_proposal_token_${id}`) || '';
 
 function node(tag, className, content) {
   const element = document.createElement(tag);
@@ -39,6 +40,25 @@ function unavailable(message) {
   link.href = 'mailto:malique@prontocode.net';
   box.append(link);
   root.append(box);
+}
+
+function tokenGate(message = '') {
+  root.replaceChildren();
+  const box = node('section', 'login-card client-gate');
+  box.append(node('div', 'eyebrow', 'PRIVATE CLIENT PROPOSAL'), node('h1', '', 'Enter your access token'), node('p', '', 'Use the token Pronto Code shared with your proposal link.'));
+  const form = node('form', 'login-form');
+  const label = node('label', '', 'Proposal access token');
+  const input = node('input'); input.type = 'password'; input.required = true; input.autocomplete = 'off';
+  label.append(input);
+  const button = node('button', 'button primary', 'View proposal ↗'); button.type = 'submit';
+  const error = node('p', 'message error', message); error.hidden = !message; error.setAttribute('role', 'alert');
+  form.append(label, button, error);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    clientToken = input.value.trim();
+    load();
+  });
+  box.append(form); root.append(box);
 }
 
 function render() {
@@ -141,7 +161,7 @@ function render() {
       try {
         const chosen = root.querySelector('input[name="package"]:checked')?.value;
         const res = await fetch(`/api/proposal/${encodeURIComponent(id)}/sign`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proposal-Token': clientToken }, cache: 'no-store',
           body: JSON.stringify({ name: nameInput.value, email: emailInput.value, packageId: chosen, consent: consentInput.checked })
         });
         const data = await res.json();
@@ -152,48 +172,31 @@ function render() {
     });
     sign.append(form);
   } else {
-    sign.append(node('h2', '', proposal.status === 'paid' ? 'Accepted and paid' : 'Proposal accepted'));
+    sign.append(node('h2', '', 'Proposal accepted'));
     if (proposal.signature) {
       sign.append(node('div', 'signature-name', proposal.signature.name), node('p', '', `Signed ${new Date(proposal.signature.signedAt).toLocaleString()}`));
     }
-    if (proposal.status === 'signed') {
-      const chosen = proposal.packages.find(pkg => pkg.id === proposal.signature?.packageId);
-      const payment = node('div', 'payment-panel');
-      if (chosen?.billing === 'per_candidate') {
-        payment.append(node('p', '', 'Your selection is billed every two weeks based on candidates delivered. Pronto Code will send the corresponding invoice.'));
-      } else if (proposal.checkoutAvailable) {
-        if (params.get('checkout') === 'success') payment.append(node('p', '', 'Your payment is processing. This page will show paid when Stripe confirms it.'));
-        const button = node('button', 'button primary', 'Continue to secure payment ↗');
-        button.type = 'button';
-        button.addEventListener('click', async () => {
-          button.disabled = true;
-          try {
-            const res = await fetch(`/api/proposal/${encodeURIComponent(id)}/checkout`, { method: 'POST', cache: 'no-store' });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Could not open checkout.');
-            location.href = data.url;
-          } catch (cause) { button.disabled = false; payment.append(node('p', 'message error', cause.message)); }
-        });
-        payment.append(button);
-      } else {
-        payment.append(node('p', '', 'Pronto Code will follow up with payment details.'));
-      }
-      sign.append(payment);
-    }
+    sign.append(node('p', '', 'Pronto Code will follow up with billing details for your selected package.'));
   }
   root.append(sign);
 }
 
 async function load() {
   if (!/^[a-zA-Z0-9_-]{20,80}$/.test(id)) return unavailable('Check the client link or ask Pronto Code for the current proposal.');
+  if (!clientToken) return tokenGate();
   try {
-    const res = await fetch(`/api/proposal/${encodeURIComponent(id)}`, { cache: 'no-store' });
+    const res = await fetch(`/api/proposal/${encodeURIComponent(id)}`, { headers: { 'X-Proposal-Token': clientToken }, cache: 'no-store' });
+    if (res.status === 401) {
+      clientToken = '';
+      sessionStorage.removeItem(`pc_proposal_token_${id}`);
+      return tokenGate('That token did not open this proposal. Check it and try again.');
+    }
     if (!res.ok) return unavailable('This proposal is not currently available.');
     proposal = await res.json();
+    sessionStorage.setItem(`pc_proposal_token_${id}`, clientToken);
     document.title = `${proposal.clientName || 'Client'} proposal | Pronto Code`;
     render();
   } catch { unavailable('This proposal could not be loaded. Please try again later.'); }
 }
 
 load();
-if (params.get('checkout') === 'success') setInterval(load, 8000);

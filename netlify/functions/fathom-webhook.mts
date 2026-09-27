@@ -42,7 +42,7 @@ export default async (request: Request, context: Context) => {
     if (existing.status === 'queued' && !await dispatchGeneration(request, id)) return response({ error: 'Generation could not be queued' }, 503);
     return response({ id, duplicate: true });
   }
-  const proposal = newProposal(transcript, 'fathom', webhookId, id);
+  const proposal = newProposal(transcript, webhookId, id);
   await writeProposal(context, proposal);
   if (!await dispatchGeneration(request, id)) return response({ error: 'Generation could not be queued' }, 503);
   return response({ id, queued: true });

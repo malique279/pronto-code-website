@@ -66,6 +66,7 @@ function renderList() {
 async function refreshList() {
   list = await api('/api/proposals');
   renderList();
+  if (!current && list.length) await loadProposal(list[0].id);
 }
 
 function packageCard(pkg = {}) {
@@ -84,6 +85,7 @@ function packageCard(pkg = {}) {
 
 function fillEditor(item) {
   current = item;
+  $('empty-state').hidden = true;
   $('editor').hidden = false;
   $('editor-title').textContent = item.clientName || item.title || 'Proposal draft';
   $('editor-status').textContent = item.status.replace('_', ' ');
@@ -93,7 +95,7 @@ function fillEditor(item) {
     : item.status === 'draft' ? 'Check the facts, pricing, and terms. Save the draft before publishing.'
     : item.status === 'published' ? 'This client link is live. Unpublish before making changes.'
     : item.status === 'signed' ? 'The client has signed. This proposal is locked.'
-    : 'Payment received. This proposal is locked.';
+    : 'This proposal is signed and locked.';
   for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','timeline','terms']) $(`f-${key}`).value = item[key] || '';
   for (const key of ['challenges','outcomes','assumptions','exclusions']) $(`f-${key}`).value = joinLines(item[key]);
   $('f-deliverables').value = (item.deliverables || []).map(x => `${x.name} | ${x.description || ''}`).join('\n');
@@ -118,13 +120,14 @@ function fillEditor(item) {
   $('publish').hidden = !editable;
   $('unpublish').hidden = item.status !== 'published';
   $('retry').hidden = item.status !== 'error';
-  const live = ['published','signed','paid'].includes(item.status);
+  const live = ['published','signed'].includes(item.status);
   $('share-box').hidden = !live;
   if (live) {
     const url = new URL('/proposal.html', location.origin);
     url.searchParams.set('id', item.id);
     $('client-link').href = url.href;
     $('client-link').textContent = url.href;
+    $('client-token').textContent = item.accessToken || 'Token unavailable';
   }
   renderList();
 }
@@ -185,38 +188,16 @@ $('login-form').addEventListener('submit', async event => {
 });
 $('logout').addEventListener('click', () => { token = ''; sessionStorage.removeItem('pc_proposals_token'); $('workspace').hidden = true; $('login').hidden = false; $('access-token').value = ''; });
 $('refresh').addEventListener('click', () => refreshList().catch(error => notice(error.message, true)));
-$('transcript').addEventListener('input', () => { $('transcript-count').textContent = `${$('transcript').value.length.toLocaleString()} characters`; });
-$('transcript-file').addEventListener('change', async event => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  if (file.size > 1000000) { notice('The text file must be under 1 MB.', true); return; }
-  $('transcript').value = await file.text();
-  $('transcript').dispatchEvent(new Event('input'));
-});
-$('generate').addEventListener('click', async () => {
-  const transcript = $('transcript').value.trim();
-  if (transcript.length < 80) { notice('Paste at least 80 characters of transcript.', true); return; }
-  $('generate').disabled = true;
-  notice('Creating the draft…');
-  try {
-    const item = await api('/api/proposals', { method: 'POST', body: JSON.stringify({ transcript }) });
-    $('transcript').value = '';
-    $('transcript').dispatchEvent(new Event('input'));
-    await refreshList();
-    await loadProposal(item.id);
-    notice('Transcript received. The draft is generating.');
-  } catch (error) { notice(error.message, true); }
-  finally { $('generate').disabled = false; }
-});
 $('add-package').addEventListener('click', () => packageCard());
 $('save').addEventListener('click', () => save().catch(error => notice(error.message, true)));
 $('publish').addEventListener('click', async () => { try { await save(); await patch('publish'); notice('Client link published.'); } catch (error) { notice(error.message, true); } });
 $('unpublish').addEventListener('click', async () => { try { await patch('unpublish'); notice('Proposal is back in draft.'); } catch (error) { notice(error.message, true); } });
 $('retry').addEventListener('click', async () => { try { await patch('retry'); await loadProposal(current.id); notice('Generation restarted.'); } catch (error) { notice(error.message, true); } });
 $('copy-link').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('client-link').href); notice('Client link copied.'); } catch { notice('Copy failed. Select the link and copy it manually.', true); } });
+ $('copy-token').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('client-token').textContent); notice('Client token copied.'); } catch { notice('Copy failed. Select the token and copy it manually.', true); } });
 setInterval(async () => {
-  if (!$('workspace').hidden && current?.status === 'queued') {
-    try { await refreshList(); await loadProposal(current.id); } catch { /* The owner can refresh manually. */ }
+  if (!$('workspace').hidden) {
+    try { await refreshList(); if (current?.status === 'queued') await loadProposal(current.id); } catch { /* The owner can refresh manually. */ }
   }
-}, 5000);
+}, 10000);
 if (token) showWorkspace().catch(() => { token = ''; sessionStorage.removeItem('pc_proposals_token'); });
