@@ -8,11 +8,9 @@ The standard packages and deliverables are stored in the production Functions en
 
 ## Fathom
 
-1. In Fathom, create a webhook for new meeting content with **transcript included** and destination `https://prontocode.net/api/fathom-webhook`.
-2. Put the webhook's `whsec_...` signing secret in the Netlify production Functions environment variable `FATHOM_WEBHOOK_SECRET`. Do not put it in the repository or the URL.
-3. Trigger a test external meeting with a transcript. The webhook accepts external meetings and queues an unshared draft. Repeated deliveries with the same webhook ID map to the same proposal. Internal meetings and events without a transcript are ignored.
+The **Pronto Code Proposal Webhook** API connection is registered in Fathom for `my_recordings` with transcript included. Its destination is `https://prontocode.net/api/fathom-webhook`, and its signing secret is stored as `FATHOM_WEBHOOK_SECRET` in Netlify's production Functions environment. Neither credential belongs in the repository or URL.
 
-The existing Fathom connector available to Codex can read meetings but cannot create a webhook. The Fathom webhook must be created in Fathom's account settings or API.
+After the production deployment, trigger Fathom's test payload or record a brief external meeting with a transcript. The webhook accepts external meetings and queues an unshared draft. Repeated deliveries with the same webhook ID map to the same proposal. Internal meetings and events without a transcript are ignored.
 
 ## Billing
 
