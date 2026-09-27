@@ -4,13 +4,13 @@
 
 Open `https://prontocode.net/proposals.html` and enter the `PROPOSALS_ADMIN_TOKEN` configured in Netlify. Fathom sends call transcripts to the webhook automatically; AI creates drafts without a manual upload step. The owner checks names, scope, pricing, dates, and terms before publishing a client link. Published proposals can be unpublished and edited until signed. Signed proposals are locked.
 
-The standard packages and deliverables are stored in the production environment variable `PROPOSALS_DEFAULTS_B64`; they are not committed to the public repository. The admin token is stored in `PROPOSALS_ADMIN_TOKEN`.
+The standard packages and deliverables are stored in the production environment variable `PROPOSALS_DEFAULTS_B64`; they are not committed to the public repository. Owner access requires the production secret variable `PROPOSALS_ADMIN_TOKEN`.
 
 ## Fathom
 
-The **Pronto Code Proposal Webhook** API connection is registered in Fathom for `my_recordings` with transcript included. Its destination is `https://prontocode.net/api/fathom-webhook`, and its signing secret is stored as `FATHOM_WEBHOOK_SECRET` in Netlify's production Functions environment. Neither credential belongs in the repository or URL.
+The **Pronto Code Proposal Webhook** API connection is registered in Fathom for `my_recordings` with transcript included. Its destination is `https://prontocode.net/api/fathom-webhook`. Intake requires its signing secret in the production Netlify environment variable `FATHOM_WEBHOOK_SECRET`. Neither credential belongs in the repository or URL.
 
-After the production deployment, trigger Fathom's test payload or record a brief external meeting with a transcript. The webhook accepts external meetings and queues an unshared draft. Repeated deliveries with the same webhook ID map to the same proposal. Internal meetings and events without a transcript are ignored.
+After both production secrets are configured and the site is redeployed, trigger Fathom's test payload or record a brief external meeting with a transcript. The webhook accepts external meetings and queues an unshared draft. Repeated deliveries with the same webhook ID map to the same proposal. Internal meetings and events without a transcript are ignored.
 
 ## Billing
 
