@@ -31,10 +31,16 @@ async function api(path, options = {}) {
 
 const splitLines = value => value.split('\n').map(x => x.trim()).filter(Boolean);
 const joinLines = value => (value || []).join('\n');
-const formatDate = value => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const formatDate = value => value ? new Date(value).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+function showInbox() {
+  $('inbox-panel').hidden = false;
+  $('work-panel').hidden = true;
+  renderList();
+}
 
 function renderList() {
-  $('inbox-count').textContent = `${list.length} proposal${list.length === 1 ? '' : 's'}`;
+  $('inbox-count').textContent = `${list.length} proposal${list.length === 1 ? '' : 's'} from your Fathom calls`;
   const root = $('inbox-list');
   root.replaceChildren();
   if (!list.length) {
@@ -48,16 +54,25 @@ function renderList() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `inbox-item${current?.id === item.id ? ' active' : ''}`;
-    const title = document.createElement('strong');
-    title.textContent = item.clientName || item.title || 'New transcript';
+    const head = document.createElement('span');
+    head.className = 'inbox-item-head';
     const meta = document.createElement('span');
-    meta.className = 'meta';
+    meta.className = 'inbox-item-source';
+    meta.textContent = `FATHOM · ${formatDate(item.createdAt)}`;
     const status = document.createElement('span');
-    status.textContent = item.status.replace('_', ' ');
-    const date = document.createElement('span');
-    date.textContent = formatDate(item.createdAt);
-    meta.append(status, date);
-    button.append(title, meta);
+    status.className = 'status-chip';
+    status.dataset.status = item.status;
+    status.textContent = item.status === 'queued' ? 'Generating' : item.status.replace('_', ' ');
+    head.append(meta, status);
+    const title = document.createElement('strong');
+    title.textContent = item.clientName || item.title || 'New sales call';
+    const subtitle = document.createElement('span');
+    subtitle.className = 'inbox-item-subtitle';
+    subtitle.textContent = item.title && item.title !== item.clientName ? item.title : item.status === 'queued' ? 'Creating proposal from transcript…' : 'Recruitment services proposal';
+    const action = document.createElement('span');
+    action.className = 'inbox-item-action';
+    action.textContent = 'Open proposal →';
+    button.append(head, title, subtitle, action);
     button.addEventListener('click', () => loadProposal(item.id));
     root.append(button);
   });
@@ -66,7 +81,6 @@ function renderList() {
 async function refreshList() {
   list = await api('/api/proposals');
   renderList();
-  if (!current && list.length) await loadProposal(list[0].id);
 }
 
 function packageCard(pkg = {}) {
@@ -120,20 +134,28 @@ function fillEditor(item) {
   $('publish').hidden = !editable;
   $('unpublish').hidden = item.status !== 'published';
   $('retry').hidden = item.status !== 'error';
-  const live = ['published','signed'].includes(item.status);
-  $('share-box').hidden = !live;
-  if (live) {
-    const url = new URL('/proposal.html', location.origin);
-    url.searchParams.set('id', item.id);
+  const canPreview = !!item.accessToken && ['draft','published','signed'].includes(item.status);
+  $('share-box').hidden = !canPreview;
+  if (canPreview) {
+    $('share-heading').textContent = item.status === 'draft' ? 'Private preview is ready' : 'Client access is ready';
+    $('share-help').textContent = item.status === 'draft'
+      ? 'Open this unique page with its proposal token to review the draft. Share with the client after publishing.'
+      : 'Send the link and this proposal token to the intended client. Both are needed to view it.';
+    const url = new URL(`/p/${encodeURIComponent(item.id)}.html`, location.origin);
     $('client-link').href = url.href;
     $('client-link').textContent = url.href;
-    $('client-token').textContent = item.accessToken || 'Token unavailable';
+    $('client-token').textContent = item.accessToken;
   }
   renderList();
 }
 
 async function loadProposal(id) {
-  try { fillEditor(await api(`/api/proposals/${encodeURIComponent(id)}`)); notice(''); }
+  try {
+    fillEditor(await api(`/api/proposals/${encodeURIComponent(id)}`));
+    $('inbox-panel').hidden = true;
+    $('work-panel').hidden = false;
+    notice('');
+  }
   catch (error) { notice(error.message, true); }
 }
 
@@ -177,6 +199,7 @@ async function showWorkspace() {
   await refreshList();
   $('login').hidden = true;
   $('workspace').hidden = false;
+  showInbox();
   $('login-error').hidden = true;
 }
 
@@ -187,6 +210,7 @@ $('login-form').addEventListener('submit', async event => {
   catch (error) { $('login-error').textContent = error.message; $('login-error').hidden = false; }
 });
 $('logout').addEventListener('click', () => { token = ''; sessionStorage.removeItem('pc_proposals_token'); $('workspace').hidden = true; $('login').hidden = false; $('access-token').value = ''; });
+$('back-to-inbox').addEventListener('click', showInbox);
 $('refresh').addEventListener('click', () => refreshList().catch(error => notice(error.message, true)));
 $('add-package').addEventListener('click', () => packageCard());
 $('save').addEventListener('click', () => save().catch(error => notice(error.message, true)));

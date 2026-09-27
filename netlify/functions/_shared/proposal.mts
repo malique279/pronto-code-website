@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDeployStore, getStore } from '@netlify/blobs';
 import type { Context } from '@netlify/functions';
 
@@ -41,7 +41,7 @@ export type Proposal = {
   generationError?: string;
   accessToken?: string;
   publishedAt?: string;
-  signature?: { name: string; email: string; packageId: string; signedAt: string; consent: string };
+  signature?: { name: string; email: string; packageId: string; signedAt: string; consent: string; image?: string };
 };
 
 export function env(name: string): string {
@@ -69,7 +69,23 @@ export async function readProposal(context: Context, id: string): Promise<Propos
 }
 
 export async function writeProposal(context: Context, proposal: Proposal): Promise<void> {
-  await proposalsStore(context).setJSON(proposalKey(proposal.id), proposal);
+  const store = proposalsStore(context);
+  await store.setJSON(proposalKey(proposal.id), proposal);
+  if (proposal.accessToken) {
+    await store.set(`token/${createHash('sha256').update(proposal.accessToken).digest('hex')}`, proposal.id);
+  }
+}
+
+export async function findProposalByToken(context: Context, value: unknown): Promise<Proposal | null> {
+  const token = text(value, 100);
+  if (!/^[a-zA-Z0-9_-]{20,80}$/.test(token)) return null;
+  const id = await proposalsStore(context).get(`token/${createHash('sha256').update(token).digest('hex')}`, { type: 'text' });
+  if (!id) return null;
+  const proposal = await readProposal(context, id);
+  if (!proposal?.accessToken) return null;
+  const actual = Buffer.from(token);
+  const expected = Buffer.from(proposal.accessToken);
+  return actual.length === expected.length && timingSafeEqual(actual, expected) ? proposal : null;
 }
 
 export async function listProposals(context: Context): Promise<Proposal[]> {
@@ -84,9 +100,10 @@ export function newProposal(transcript: string, sourceId: string, id?: string): 
   return {
     id: id || randomBytes(24).toString('base64url'), status: 'queued', source: 'fathom', sourceId,
     createdAt: now, updatedAt: now, version: 1, transcript,
-    title: '', clientName: '', contactName: '', contactEmail: '', preparedBy: 'Pronto Code', validUntil: '',
+    title: text(transcript.match(/^Meeting:\s*(.*)$/m)?.[1], 120), clientName: '', contactName: '', contactEmail: '', preparedBy: 'Pronto Code', validUntil: '',
     summary: '', challenges: [], outcomes: [], deliverables: [], timeline: '', packages: [],
-    assumptions: [], exclusions: [], terms: '', reviewQuestions: []
+    assumptions: [], exclusions: [], terms: '', reviewQuestions: [],
+    accessToken: randomBytes(24).toString('base64url')
   };
 }
 
@@ -169,7 +186,7 @@ export function publicProposal(proposal: Proposal) {
   void accessToken;
   return {
     ...safe,
-    signature: signature ? { name: signature.name, packageId: signature.packageId, signedAt: signature.signedAt } : undefined
+    signature: signature ? { name: signature.name, packageId: signature.packageId, signedAt: signature.signedAt, image: signature.image } : undefined
   };
 }
 

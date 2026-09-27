@@ -1,6 +1,6 @@
 const root = document.getElementById('proposal-root');
 const params = new URLSearchParams(location.search);
-const id = params.get('id') || '';
+const id = location.pathname.match(/^\/p\/([a-zA-Z0-9_-]{20,80})\.html$/)?.[1] || params.get('id') || '';
 let proposal = null;
 let clientToken = sessionStorage.getItem(`pc_proposal_token_${id}`) || '';
 
@@ -45,20 +45,72 @@ function unavailable(message) {
 function tokenGate(message = '') {
   root.replaceChildren();
   const box = node('section', 'login-card client-gate');
-  box.append(node('div', 'eyebrow', 'PRIVATE CLIENT PROPOSAL'), node('h1', '', 'Enter your access token'), node('p', '', 'Use the token Pronto Code shared with your proposal link.'));
+  box.append(node('div', 'eyebrow', 'PRONTO CODE / PRIVATE PROPOSAL'), node('h1', '', 'Open your proposal'), node('p', '', 'Enter the token for the proposal you want to view.'));
   const form = node('form', 'login-form');
-  const label = node('label', '', 'Proposal access token');
+  const label = node('label', '', 'Proposal token');
   const input = node('input'); input.type = 'password'; input.required = true; input.autocomplete = 'off';
   label.append(input);
   const button = node('button', 'button primary', 'View proposal ↗'); button.type = 'submit';
   const error = node('p', 'message error', message); error.hidden = !message; error.setAttribute('role', 'alert');
   form.append(label, button, error);
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     clientToken = input.value.trim();
-    load();
+    if (id) return load();
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const res = await fetch('/api/open-proposal', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ token: clientToken })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'That token did not open a proposal.');
+      sessionStorage.setItem(`pc_proposal_token_${data.id}`, clientToken);
+      location.assign(data.url);
+    } catch (cause) {
+      error.textContent = cause.message;
+      error.hidden = false;
+      button.disabled = false;
+    }
   });
   box.append(form); root.append(box);
+}
+
+function signaturePad(canvas) {
+  const context = canvas.getContext('2d');
+  context.lineWidth = 3;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = '#141414';
+  let drawing = false;
+  let hasInk = false;
+  const point = event => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
+  };
+  canvas.addEventListener('pointerdown', event => {
+    drawing = true;
+    hasInk = true;
+    canvas.setPointerCapture(event.pointerId);
+    const position = point(event);
+    context.beginPath();
+    context.moveTo(position.x, position.y);
+    context.lineTo(position.x + .01, position.y + .01);
+    context.stroke();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawing) return;
+    const position = point(event);
+    context.lineTo(position.x, position.y);
+    context.stroke();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, () => { drawing = false; });
+  return {
+    clear() { context.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; },
+    hasInk() { return hasInk; },
+    image() { return canvas.toDataURL('image/png'); }
+  };
 }
 
 function render() {
@@ -72,12 +124,12 @@ function render() {
   root.append(actionBar);
 
   const hero = node('section', 'proposal-hero');
-  hero.append(node('div', 'eyebrow', 'PRONTO CODE / CLIENT PROPOSAL'), node('h1', '', proposal.title || 'Your proposal'));
+  hero.append(node('div', 'eyebrow', `PREPARED FOR ${proposal.clientName || 'YOUR TEAM'}`), node('h1', '', proposal.title || 'A focused plan for your hiring goals'));
   if (proposal.summary) hero.append(node('p', '', proposal.summary));
   const meta = node('div', 'proposal-meta');
   [
-    ['Prepared for', proposal.clientName],
-    ['Contact', proposal.contactName],
+    ['Prepared for', proposal.contactName || proposal.clientName],
+    ['Company', proposal.clientName],
     ['Prepared by', proposal.preparedBy],
     ['Valid until', proposal.validUntil]
   ].filter(item => item[1]).forEach(([label, value]) => {
@@ -86,38 +138,59 @@ function render() {
   hero.append(meta);
   root.append(hero);
 
-  let number = 1;
-  if (proposal.challenges?.length) {
-    const wrap = section(number++, 'What we heard');
-    const grid = node('div', 'bullet-grid');
-    proposal.challenges.forEach(value => { const tile = node('div', 'bullet-tile'); tile.append(node('p', '', value)); grid.append(tile); });
-    wrap.append(grid); root.append(wrap);
-  }
-  if (proposal.outcomes?.length) {
-    const wrap = section(number++, 'What we are working toward');
-    addList(wrap, proposal.outcomes); root.append(wrap);
+  if (proposal.challenges?.length || proposal.outcomes?.length) {
+    const diagnosis = node('section', 'proposal-section proposal-diagnosis');
+    const heading = node('div');
+    heading.append(node('span', 'section-number', '01 / THE OPPORTUNITY'), node('h2', '', 'What we heard'));
+    const detail = node('div');
+    const lead = proposal.challenges?.[0] || proposal.outcomes?.[0];
+    if (lead) detail.append(node('p', 'diagnosis-lead', lead));
+    (proposal.challenges || []).slice(1).forEach(value => detail.append(node('p', 'diagnosis-copy', value)));
+    if (proposal.outcomes?.length) {
+      detail.append(node('h3', '', 'The outcome we are working toward'));
+      addList(detail, proposal.outcomes);
+    }
+    diagnosis.append(heading, detail);
+    root.append(diagnosis);
   }
   if (proposal.deliverables?.length) {
-    const wrap = section(number++, 'Scope of work');
+    const program = node('section', 'proposal-section proposal-program');
+    const intro = node('div', 'program-intro');
+    const title = node('div');
+    title.append(node('span', 'section-number', '02 / THE RECRUITING PROGRAM'), node('h2', '', 'A focused plan to find the right candidates'));
+    const copy = node('p', '', proposal.timeline || 'We will align outreach, qualification, reporting, and communication around the roles discussed.');
+    intro.append(title, copy);
+    const cards = node('div', 'program-grid');
     proposal.deliverables.forEach((item, index) => {
-      const line = node('div', 'deliverable');
-      const content = node('div');
-      content.append(node('strong', '', item.name));
-      if (item.description) content.append(node('p', '', item.description));
-      line.append(node('div', 'deliverable-index', String(index + 1).padStart(2, '0')), content);
-      wrap.append(line);
+      const card = node('article', 'program-card');
+      card.append(node('span', 'program-index', `${String(index + 1).padStart(2, '0')} / SCOPE`), node('h3', '', item.name));
+      if (item.description) card.append(node('p', '', item.description));
+      cards.append(card);
     });
+    program.append(intro, cards);
+    root.append(program);
+  } else if (proposal.timeline) {
+    const timeline = section(2, 'Proposed timeline');
+    timeline.append(node('p', '', proposal.timeline));
+    root.append(timeline);
+  }
+
+  if (proposal.assumptions?.length || proposal.exclusions?.length || proposal.terms) {
+    const wrap = section(3, 'Working terms');
+    if (proposal.terms) wrap.append(node('p', '', proposal.terms));
+    if (proposal.assumptions?.length) { wrap.append(node('h3', '', 'Assumptions')); addList(wrap, proposal.assumptions); }
+    if (proposal.exclusions?.length) { wrap.append(node('h3', '', 'Outside this scope')); addList(wrap, proposal.exclusions); }
     root.append(wrap);
   }
-  if (proposal.timeline) { const wrap = section(number++, 'Timeline'); wrap.append(node('p', '', proposal.timeline)); root.append(wrap); }
 
-  const pricing = section(number++, 'Choose your engagement');
+  const pricing = node('section', 'proposal-section proposal-investment');
+  pricing.append(node('span', 'section-number', '04 / INVESTMENT'), node('h2', '', 'Choose your engagement'), node('p', 'investment-intro', 'Select the partnership structure that fits your hiring plans. Fees are shown in USD.'));
   const options = node('div', 'package-options');
-  proposal.packages.forEach((pkg, index) => {
+  (proposal.packages || []).forEach(pkg => {
     const label = node('label', 'package-option');
     const radio = node('input');
     radio.type = 'radio'; radio.name = 'package'; radio.value = pkg.id;
-    radio.checked = proposal.signature ? pkg.id === proposal.signature.packageId : index === 0;
+    radio.checked = proposal.signature?.packageId === pkg.id;
     radio.disabled = proposal.status !== 'published';
     const detail = node('div');
     detail.append(node('strong', '', pkg.name));
@@ -127,21 +200,40 @@ function render() {
     label.append(radio, detail, price);
     options.append(label);
   });
-  pricing.append(options); root.append(pricing);
-
-  if (proposal.assumptions?.length || proposal.exclusions?.length || proposal.terms) {
-    const wrap = section(number++, 'Working terms');
-    if (proposal.terms) wrap.append(node('p', '', proposal.terms));
-    if (proposal.assumptions?.length) { wrap.append(node('h3', '', 'Assumptions')); addList(wrap, proposal.assumptions); }
-    if (proposal.exclusions?.length) { wrap.append(node('h3', '', 'Outside this scope')); addList(wrap, proposal.exclusions); }
-    root.append(wrap);
+  pricing.append(options);
+  if (proposal.status === 'published') {
+    const choiceError = node('p', 'investment-error', 'Select an option above to continue.');
+    choiceError.hidden = true;
+    const go = node('button', 'button primary investment-continue', 'Continue with selected option →');
+    go.type = 'button';
+    go.addEventListener('click', () => {
+      const selected = root.querySelector('input[name="package"]:checked');
+      if (!selected) { choiceError.hidden = false; root.querySelector('input[name="package"]')?.focus(); return; }
+      choiceError.hidden = true;
+      root.querySelector('.signature-section')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    pricing.append(choiceError, go);
   }
+  root.append(pricing);
 
   const sign = node('section', 'proposal-section signature-section');
-  sign.append(node('span', 'section-number', `${String(number).padStart(2, '0')} / NEXT STEP`));
+  const signHead = node('div', 'signature-head');
+  const signTitle = node('div');
+  signTitle.append(node('span', 'section-number', '05 / ACCEPTANCE'), node('h2', '', proposal.status === 'signed' ? 'Proposal accepted' : proposal.status === 'draft' ? 'Draft for review' : 'Sign to start'));
+  signHead.append(signTitle, node('span', 'signature-state', proposal.status === 'signed' ? 'SIGNED' : proposal.status === 'draft' ? 'UNDER REVIEW' : 'AWAITING SIGNATURE'));
+  sign.append(signHead);
   if (proposal.status === 'published') {
-    sign.append(node('h2', '', 'Ready to move forward?'), node('p', '', 'Choose a package above, then sign to accept the scope, price, billing schedule, and terms shown.'));
+    sign.append(node('p', '', 'Select a package above, draw your signature, and confirm your agreement.'));
     const form = node('form', 'sign-form');
+    const canvasLabel = node('div', 'signature-canvas-label');
+    canvasLabel.append(node('span', '', 'Your signature'), node('span', '', 'DRAW WITH A MOUSE OR FINGER'));
+    const canvas = node('canvas', 'signature-canvas');
+    canvas.width = 900; canvas.height = 220;
+    canvas.setAttribute('aria-label', 'Draw your signature');
+    const pad = signaturePad(canvas);
+    const clear = node('button', 'text-button signature-clear', 'Clear signature');
+    clear.type = 'button';
+    clear.addEventListener('click', () => pad.clear());
     const nameLabel = node('label', '', 'Your full name');
     const nameInput = node('input'); nameInput.required = true; nameInput.maxLength = 120; nameInput.autocomplete = 'name';
     nameLabel.append(nameInput);
@@ -153,16 +245,18 @@ function render() {
     consentLabel.append(consentInput, node('span', '', 'I am authorized to accept this proposal and agree to the scope, price, billing frequency, and terms shown.'));
     const submit = node('button', 'button primary', 'Sign and accept proposal ↗'); submit.type = 'submit';
     const error = node('p', 'message error'); error.hidden = true; error.setAttribute('role', 'alert');
-    form.append(nameLabel, emailLabel, consentLabel, submit, error);
+    form.append(canvasLabel, canvas, clear, nameLabel, emailLabel, consentLabel, submit, error);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       submit.disabled = true;
       error.hidden = true;
       try {
         const chosen = root.querySelector('input[name="package"]:checked')?.value;
+        if (!chosen) throw new Error('Select an engagement option above.');
+        if (!pad.hasInk()) throw new Error('Draw your signature before accepting.');
         const res = await fetch(`/api/proposal/${encodeURIComponent(id)}/sign`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proposal-Token': clientToken }, cache: 'no-store',
-          body: JSON.stringify({ name: nameInput.value, email: emailInput.value, packageId: chosen, consent: consentInput.checked })
+          body: JSON.stringify({ name: nameInput.value, email: emailInput.value, packageId: chosen, consent: consentInput.checked, signatureData: pad.image() })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not sign proposal.');
@@ -171,17 +265,25 @@ function render() {
       } catch (cause) { error.textContent = cause.message; error.hidden = false; submit.disabled = false; }
     });
     sign.append(form);
-  } else {
-    sign.append(node('h2', '', 'Proposal accepted'));
+  } else if (proposal.status === 'signed') {
     if (proposal.signature) {
+      if (proposal.signature.image) {
+        const image = node('img', 'saved-signature');
+        image.src = proposal.signature.image;
+        image.alt = `Signature of ${proposal.signature.name}`;
+        sign.append(image);
+      }
       sign.append(node('div', 'signature-name', proposal.signature.name), node('p', '', `Signed ${new Date(proposal.signature.signedAt).toLocaleString()}`));
     }
     sign.append(node('p', '', 'Pronto Code will follow up with billing details for your selected package.'));
+  } else {
+    sign.append(node('h2', '', 'Draft for review'), node('p', '', 'This proposal is being reviewed by Pronto Code and is not ready for client acceptance.'));
   }
   root.append(sign);
 }
 
 async function load() {
+  if (!id) return tokenGate();
   if (!/^[a-zA-Z0-9_-]{20,80}$/.test(id)) return unavailable('Check the client link or ask Pronto Code for the current proposal.');
   if (!clientToken) return tokenGate();
   try {

@@ -1,6 +1,8 @@
 import type { Context } from '@netlify/functions';
 import { authorized, env, normalizeDraft, readProposal, writeProposal } from './_shared/proposal.mts';
+import type { Proposal } from './_shared/proposal.mts';
 import { standardDeliverables, standardPackages, standardTerms } from './_shared/standard.mts';
+import { notifySlackDraft } from './_shared/slack.mts';
 
 export default async (request: Request, context: Context) => {
   if (request.method !== 'POST' || !authorized(request)) return;
@@ -8,6 +10,7 @@ export default async (request: Request, context: Context) => {
   if (!body.id) return;
   const proposal = await readProposal(context, body.id);
   if (!proposal || proposal.status !== 'queued') return;
+  let draft: Proposal;
   try {
     const key = env('OPENAI_API_KEY');
     const base = env('OPENAI_BASE_URL');
@@ -32,15 +35,19 @@ export default async (request: Request, context: Context) => {
     fields.deliverables = [...standardDeliverables(), ...fields.deliverables.filter(item =>
       !standardDeliverables().some(standard => standard.name.toLowerCase() === item.name.toLowerCase()))];
     fields.terms = standardTerms();
-    await writeProposal(context, { ...proposal, ...fields, status: 'draft', updatedAt: new Date().toISOString(), version: proposal.version + 1 });
+    draft = { ...proposal, ...fields, status: 'draft', updatedAt: new Date().toISOString(), version: proposal.version + 1 };
+    await writeProposal(context, draft);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Generation failed';
-    await writeProposal(context, {
+    draft = {
       ...proposal, status: 'draft', generationError: message.slice(0, 200),
       packages: standardPackages(), deliverables: standardDeliverables(), terms: standardTerms(),
       reviewQuestions: ['Automatic extraction was unavailable. Read the source transcript and fill in client details, scope, and any custom terms before publishing.'],
       updatedAt: new Date().toISOString(), version: proposal.version + 1
-    });
+    };
+    await writeProposal(context, draft);
     console.error('Proposal generation failed', proposal.id, message);
   }
+  try { await notifySlackDraft(draft); }
+  catch (error) { console.error('Slack proposal notification failed', proposal.id, error instanceof Error ? error.message : 'Unknown error'); }
 };

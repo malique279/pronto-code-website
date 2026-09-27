@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Proposal workspace | Pronto Code</title>
-  <meta name="description" content="Private Pronto Code proposal workspace.">
+  <title>Proposal inbox | Pronto Code</title>
+  <meta name="description" content="Private Pronto Code proposal inbox.">
   <link rel="icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,23 +14,24 @@
   <script defer src="proposals.js"></script>
 </head>
 <body class="workspace-page">
-  <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><img src="logo-badge.png" alt="Pronto Code"></a><span class="topbar-label">Proposal workspace <span class="private-chip">Private</span></span></header>
+  <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><img src="logo-badge.png" alt="Pronto Code"></a><span class="topbar-label">Proposal inbox <span class="private-chip">Private</span></span></header>
   <main class="workspace-shell">
     <section id="login" class="login-card" aria-labelledby="login-title">
-      <div class="eyebrow">PRONTO CODE / SALES</div>
-      <h1 id="login-title">Open your proposal workspace</h1>
-      <p>Enter the workspace token to review drafts and prepare client links.</p>
-      <form id="login-form" class="login-form"><label for="access-token">Workspace token</label><input id="access-token" type="password" autocomplete="off" required><button class="button primary" type="submit">Open workspace <span aria-hidden="true">↗</span></button></form>
+      <div class="eyebrow">PRONTO CODE / PRIVATE</div>
+      <h1 id="login-title">Proposal inbox</h1>
+      <p>Enter your dashboard token once for this browser session.</p>
+      <form id="login-form" class="login-form"><label for="access-token">Dashboard token</label><input id="access-token" type="password" autocomplete="off" required><button class="button primary" type="submit">Open inbox <span aria-hidden="true">↗</span></button></form>
       <p id="login-error" class="message error" role="alert" hidden></p>
     </section>
     <div id="workspace" class="workspace-grid" hidden>
-      <aside class="inbox-panel" aria-labelledby="inbox-title">
-        <div class="panel-head"><div><div class="eyebrow">YOUR PIPELINE</div><h2 id="inbox-title">Proposal inbox</h2></div><button id="refresh" class="icon-button" type="button" aria-label="Refresh inbox">↻</button></div>
+      <section id="inbox-panel" class="inbox-panel" aria-labelledby="inbox-title">
+        <div class="panel-head"><div><div class="eyebrow">PRONTO CODE / AUTOMATION</div><h1 id="inbox-title">Proposal inbox</h1></div><button id="refresh" class="button secondary" type="button">Refresh inbox</button></div>
         <div id="inbox-count" class="muted small"></div>
         <div id="inbox-list" class="inbox-list"></div>
-        <button id="logout" class="text-button" type="button">Lock workspace</button>
-      </aside>
-      <div class="work-panel">
+        <button id="logout" class="text-button" type="button">Lock inbox</button>
+      </section>
+      <div id="work-panel" class="work-panel" hidden>
+        <button id="back-to-inbox" class="text-button back-to-inbox" type="button">← Back to inbox</button>
         <div id="notice" class="message" role="status" hidden></div>
         <section id="empty-state" class="create-panel" aria-labelledby="empty-title">
           <div class="eyebrow">FATHOM → PRONTO CODE</div>
@@ -60,7 +61,7 @@
           <label class="wide-label">Terms<textarea id="f-terms" rows="4"></textarea></label>
           <details class="source-details"><summary>Source transcript</summary><pre id="source-transcript"></pre></details>
           <div class="editor-actions"><button id="retry" class="button secondary" type="button" hidden>Retry generation</button><button id="save" class="button secondary" type="button">Save changes</button><button id="publish" class="button primary" type="button">Publish client link <span aria-hidden="true">↗</span></button><button id="unpublish" class="button secondary" type="button" hidden>Unpublish to edit</button></div>
-          <div id="share-box" class="share-box" hidden><div><strong>Client access is ready</strong><p>Send the link and access token to the intended client. Both are needed to view the proposal.</p><div class="share-row"><a id="client-link" href="#" target="_blank" rel="noopener noreferrer"></a><button id="copy-link" class="button secondary" type="button">Copy link</button></div><div class="share-row"><code id="client-token"></code><button id="copy-token" class="button secondary" type="button">Copy token</button></div></div></div>
+          <div id="share-box" class="share-box" hidden><div><strong id="share-heading">Proposal access</strong><p id="share-help"></p><div class="share-row"><a id="client-link" href="#" target="_blank" rel="noopener noreferrer"></a><button id="copy-link" class="button secondary" type="button">Copy link</button></div><div class="share-row"><code id="client-token"></code><button id="copy-token" class="button secondary" type="button">Copy token</button></div></div></div>
         </section>
       </div>
     </div>

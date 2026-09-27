@@ -38,7 +38,7 @@ export default async (request: Request, context: Context) => {
       if (!item.clientName || !item.title || !item.summary || !item.deliverables.length || !item.packages.some(p => p.name && p.amount && p.billing !== 'review')) {
         return response({ error: 'Add client, title, summary, deliverables, and at least one priced package with a billing type.' }, 400);
       }
-      const updated = { ...item, status: 'published' as const, accessToken: randomBytes(18).toString('base64url'), publishedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), version: item.version + 1 };
+      const updated = { ...item, status: 'published' as const, accessToken: item.accessToken || randomBytes(24).toString('base64url'), publishedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), version: item.version + 1 };
       await writeProposal(context, updated);
       return response(updated);
     }
