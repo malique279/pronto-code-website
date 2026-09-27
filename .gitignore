@@ -7,3 +7,8 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Build and Netlify local state
+node_modules/
+dist/
+.netlify/

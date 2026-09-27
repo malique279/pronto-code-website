@@ -1,0 +1,222 @@
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem('pc_proposals_token') || '';
+let current = null;
+let list = [];
+
+function notice(message, error = false) {
+  const box = $('notice');
+  box.textContent = message;
+  box.className = error ? 'message error' : 'message';
+  box.hidden = !message;
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { Authorization: `Bearer ${token}`, ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+    cache: 'no-store'
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    token = '';
+    sessionStorage.removeItem('pc_proposals_token');
+    $('workspace').hidden = true;
+    $('login').hidden = false;
+    $('login-error').textContent = data.error || 'Access denied.';
+    $('login-error').hidden = false;
+  }
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+const splitLines = value => value.split('\n').map(x => x.trim()).filter(Boolean);
+const joinLines = value => (value || []).join('\n');
+const formatDate = value => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+function renderList() {
+  $('inbox-count').textContent = `${list.length} proposal${list.length === 1 ? '' : 's'}`;
+  const root = $('inbox-list');
+  root.replaceChildren();
+  if (!list.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted small';
+    empty.textContent = 'New drafts will appear here.';
+    root.append(empty);
+    return;
+  }
+  list.forEach(item => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `inbox-item${current?.id === item.id ? ' active' : ''}`;
+    const title = document.createElement('strong');
+    title.textContent = item.clientName || item.title || 'New transcript';
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    const status = document.createElement('span');
+    status.textContent = item.status.replace('_', ' ');
+    const date = document.createElement('span');
+    date.textContent = formatDate(item.createdAt);
+    meta.append(status, date);
+    button.append(title, meta);
+    button.addEventListener('click', () => loadProposal(item.id));
+    root.append(button);
+  });
+}
+
+async function refreshList() {
+  list = await api('/api/proposals');
+  renderList();
+}
+
+function packageCard(pkg = {}) {
+  const card = document.createElement('div');
+  card.className = 'package-card';
+  card.dataset.id = pkg.id || crypto.randomUUID().replaceAll('-', '');
+  card.innerHTML = `<div class="package-card-head"><strong>Package</strong><button class="package-remove" type="button">Remove</button></div><div class="form-grid"><label>Package name<input class="pkg-name" maxlength="120"></label><label>Price<input class="pkg-amount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Currency<input class="pkg-currency" maxlength="3" placeholder="USD"></label><label>Billing<select class="pkg-billing"><option value="review">Select billing</option><option value="one_time">One-time</option><option value="monthly">Monthly</option><option value="per_candidate">Per candidate</option></select></label></div><label class="wide-label">What this package includes<textarea class="pkg-description" rows="2"></textarea></label>`;
+  card.querySelector('.pkg-name').value = pkg.name || '';
+  card.querySelector('.pkg-amount').value = pkg.amount ?? '';
+  card.querySelector('.pkg-currency').value = (pkg.currency || 'usd').toUpperCase();
+  card.querySelector('.pkg-billing').value = pkg.billing || 'review';
+  card.querySelector('.pkg-description').value = pkg.description || '';
+  card.querySelector('.package-remove').addEventListener('click', () => card.remove());
+  $('package-editor').append(card);
+}
+
+function fillEditor(item) {
+  current = item;
+  $('editor').hidden = false;
+  $('editor-title').textContent = item.clientName || item.title || 'Proposal draft';
+  $('editor-status').textContent = item.status.replace('_', ' ');
+  $('editor-status').dataset.status = item.status;
+  $('editor-help').textContent = item.status === 'queued' ? 'Generating from the transcript. This page will update automatically.'
+    : item.status === 'error' ? `Generation failed: ${item.generationError || 'Unknown error'}`
+    : item.status === 'draft' ? 'Check the facts, pricing, and terms. Save the draft before publishing.'
+    : item.status === 'published' ? 'This client link is live. Unpublish before making changes.'
+    : item.status === 'signed' ? 'The client has signed. This proposal is locked.'
+    : 'Payment received. This proposal is locked.';
+  for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','timeline','terms']) $(`f-${key}`).value = item[key] || '';
+  for (const key of ['challenges','outcomes','assumptions','exclusions']) $(`f-${key}`).value = joinLines(item[key]);
+  $('f-deliverables').value = (item.deliverables || []).map(x => `${x.name} | ${x.description || ''}`).join('\n');
+  $('source-transcript').textContent = item.transcript || '';
+  const questions = $('review-questions');
+  questions.replaceChildren();
+  questions.hidden = !(item.reviewQuestions || []).length;
+  if (!questions.hidden) {
+    const title = document.createElement('strong');
+    title.textContent = 'Confirm before sending';
+    const ul = document.createElement('ul');
+    item.reviewQuestions.forEach(q => { const li = document.createElement('li'); li.textContent = q; ul.append(li); });
+    questions.append(title, ul);
+  }
+  $('package-editor').replaceChildren();
+  (item.packages || []).forEach(packageCard);
+  const editable = item.status === 'draft';
+  $('editor').querySelectorAll('input,textarea,select').forEach(input => { input.disabled = !editable; });
+  $('add-package').hidden = !editable;
+  $('package-editor').querySelectorAll('.package-remove').forEach(button => { button.hidden = !editable; });
+  $('save').hidden = !editable;
+  $('publish').hidden = !editable;
+  $('unpublish').hidden = item.status !== 'published';
+  $('retry').hidden = item.status !== 'error';
+  const live = ['published','signed','paid'].includes(item.status);
+  $('share-box').hidden = !live;
+  if (live) {
+    const url = new URL('/proposal.html', location.origin);
+    url.searchParams.set('id', item.id);
+    $('client-link').href = url.href;
+    $('client-link').textContent = url.href;
+  }
+  renderList();
+}
+
+async function loadProposal(id) {
+  try { fillEditor(await api(`/api/proposals/${encodeURIComponent(id)}`)); notice(''); }
+  catch (error) { notice(error.message, true); }
+}
+
+function collectEditor() {
+  const value = {};
+  for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','timeline','terms']) value[key] = $(`f-${key}`).value.trim();
+  for (const key of ['challenges','outcomes','assumptions','exclusions']) value[key] = splitLines($(`f-${key}`).value);
+  value.deliverables = splitLines($('f-deliverables').value).map(line => {
+    const index = line.indexOf('|');
+    return index < 0 ? { name: line, description: '' } : { name: line.slice(0, index).trim(), description: line.slice(index + 1).trim() };
+  });
+  value.packages = [...$('package-editor').children].map(card => ({
+    id: card.dataset.id,
+    name: card.querySelector('.pkg-name').value.trim(),
+    amount: card.querySelector('.pkg-amount').value ? Number(card.querySelector('.pkg-amount').value) : null,
+    currency: card.querySelector('.pkg-currency').value.trim().toLowerCase(),
+    billing: card.querySelector('.pkg-billing').value,
+    description: card.querySelector('.pkg-description').value.trim()
+  }));
+  value.reviewQuestions = current.reviewQuestions || [];
+  return value;
+}
+
+async function patch(action, proposal) {
+  const data = await api(`/api/proposals/${encodeURIComponent(current.id)}`, {
+    method: 'PATCH', body: JSON.stringify({ action, proposal, version: current.version })
+  });
+  if (data.id) fillEditor(data);
+  await refreshList();
+  return data;
+}
+
+async function save() {
+  if (!current || current.status !== 'draft') return;
+  const data = await patch('save', collectEditor());
+  notice('Draft saved.');
+  return data;
+}
+
+async function showWorkspace() {
+  await refreshList();
+  $('login').hidden = true;
+  $('workspace').hidden = false;
+  $('login-error').hidden = true;
+}
+
+$('login-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  token = $('access-token').value.trim();
+  try { await showWorkspace(); sessionStorage.setItem('pc_proposals_token', token); }
+  catch (error) { $('login-error').textContent = error.message; $('login-error').hidden = false; }
+});
+$('logout').addEventListener('click', () => { token = ''; sessionStorage.removeItem('pc_proposals_token'); $('workspace').hidden = true; $('login').hidden = false; $('access-token').value = ''; });
+$('refresh').addEventListener('click', () => refreshList().catch(error => notice(error.message, true)));
+$('transcript').addEventListener('input', () => { $('transcript-count').textContent = `${$('transcript').value.length.toLocaleString()} characters`; });
+$('transcript-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (file.size > 1000000) { notice('The text file must be under 1 MB.', true); return; }
+  $('transcript').value = await file.text();
+  $('transcript').dispatchEvent(new Event('input'));
+});
+$('generate').addEventListener('click', async () => {
+  const transcript = $('transcript').value.trim();
+  if (transcript.length < 80) { notice('Paste at least 80 characters of transcript.', true); return; }
+  $('generate').disabled = true;
+  notice('Creating the draft…');
+  try {
+    const item = await api('/api/proposals', { method: 'POST', body: JSON.stringify({ transcript }) });
+    $('transcript').value = '';
+    $('transcript').dispatchEvent(new Event('input'));
+    await refreshList();
+    await loadProposal(item.id);
+    notice('Transcript received. The draft is generating.');
+  } catch (error) { notice(error.message, true); }
+  finally { $('generate').disabled = false; }
+});
+$('add-package').addEventListener('click', () => packageCard());
+$('save').addEventListener('click', () => save().catch(error => notice(error.message, true)));
+$('publish').addEventListener('click', async () => { try { await save(); await patch('publish'); notice('Client link published.'); } catch (error) { notice(error.message, true); } });
+$('unpublish').addEventListener('click', async () => { try { await patch('unpublish'); notice('Proposal is back in draft.'); } catch (error) { notice(error.message, true); } });
+$('retry').addEventListener('click', async () => { try { await patch('retry'); await loadProposal(current.id); notice('Generation restarted.'); } catch (error) { notice(error.message, true); } });
+$('copy-link').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('client-link').href); notice('Client link copied.'); } catch { notice('Copy failed. Select the link and copy it manually.', true); } });
+setInterval(async () => {
+  if (!$('workspace').hidden && current?.status === 'queued') {
+    try { await refreshList(); await loadProposal(current.id); } catch { /* The owner can refresh manually. */ }
+  }
+}, 5000);
+if (token) showWorkspace().catch(() => { token = ''; sessionStorage.removeItem('pc_proposals_token'); });

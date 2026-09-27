@@ -1,0 +1,17 @@
+{
+  "name": "pronto-code-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^10.1.2",
+    "@netlify/functions": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "typescript": "^5.9.3"
+  }
+}

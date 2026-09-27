@@ -1,0 +1,175 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { getDeployStore, getStore } from '@netlify/blobs';
+import type { Context } from '@netlify/functions';
+
+declare const Netlify: { env: { get: (name: string) => string | undefined } };
+
+export type Package = {
+  id: string;
+  name: string;
+  description: string;
+  amount: number | null;
+  currency: string;
+  billing: 'one_time' | 'monthly' | 'per_candidate' | 'review';
+};
+
+export type Proposal = {
+  id: string;
+  status: 'queued' | 'draft' | 'published' | 'signed' | 'paid' | 'error';
+  source: 'manual' | 'fathom';
+  sourceId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+  transcript: string;
+  title: string;
+  clientName: string;
+  contactName: string;
+  contactEmail: string;
+  preparedBy: string;
+  validUntil: string;
+  summary: string;
+  challenges: string[];
+  outcomes: string[];
+  deliverables: { name: string; description: string }[];
+  timeline: string;
+  packages: Package[];
+  assumptions: string[];
+  exclusions: string[];
+  terms: string;
+  reviewQuestions: string[];
+  generationError?: string;
+  publishedAt?: string;
+  signature?: { name: string; email: string; packageId: string; signedAt: string; consent: string };
+  stripeSessionId?: string;
+  paidAt?: string;
+};
+
+export function env(name: string): string {
+  return Netlify.env.get(name) || '';
+}
+
+export function proposalsStore(context: Context) {
+  const name = 'pronto-proposals';
+  return context.deploy.context === 'production'
+    ? getStore(name, { consistency: 'strong' })
+    : getDeployStore(name);
+}
+
+export function proposalKey(id: string): string {
+  if (!/^[a-zA-Z0-9_-]{20,80}$/.test(id)) throw new Error('Invalid proposal ID');
+  return `proposal/${id}`;
+}
+
+export async function readProposal(context: Context, id: string): Promise<Proposal | null> {
+  try {
+    return (await proposalsStore(context).get(proposalKey(id), { type: 'json' })) as Proposal | null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeProposal(context: Context, proposal: Proposal): Promise<void> {
+  await proposalsStore(context).setJSON(proposalKey(proposal.id), proposal);
+}
+
+export async function listProposals(context: Context): Promise<Proposal[]> {
+  const store = proposalsStore(context);
+  const { blobs } = await store.list({ prefix: 'proposal/' });
+  const items = await Promise.all(blobs.map(async ({ key }) => store.get(key, { type: 'json' }) as Promise<Proposal | null>));
+  return items.filter((item): item is Proposal => !!item).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function newProposal(transcript: string, source: 'manual' | 'fathom', sourceId: string | null, id?: string): Proposal {
+  const now = new Date().toISOString();
+  return {
+    id: id || randomBytes(24).toString('base64url'), status: 'queued', source, sourceId,
+    createdAt: now, updatedAt: now, version: 1, transcript,
+    title: '', clientName: '', contactName: '', contactEmail: '', preparedBy: 'Pronto Code', validUntil: '',
+    summary: '', challenges: [], outcomes: [], deliverables: [], timeline: '', packages: [],
+    assumptions: [], exclusions: [], terms: '', reviewQuestions: []
+  };
+}
+
+export function stableWebhookId(webhookId: string): string {
+  return createHmac('sha256', env('PROPOSALS_ADMIN_TOKEN')).update(webhookId).digest('base64url').slice(0, 32);
+}
+
+export function text(value: unknown, max = 4000): string {
+  return typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max) : '';
+}
+
+function lines(value: unknown, limit = 15): string[] {
+  return Array.isArray(value) ? value.slice(0, limit).map(x => text(x, 700)).filter(Boolean) : [];
+}
+
+export function normalizeDraft(value: unknown): Pick<Proposal,
+  'title' | 'clientName' | 'contactName' | 'contactEmail' | 'preparedBy' | 'validUntil' |
+  'summary' | 'challenges' | 'outcomes' | 'deliverables' | 'timeline' | 'packages' |
+  'assumptions' | 'exclusions' | 'terms' | 'reviewQuestions'> {
+  const data = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const packages = Array.isArray(data.packages) ? data.packages : [];
+  const deliverables = Array.isArray(data.deliverables) ? data.deliverables : [];
+  return {
+    title: text(data.title, 120), clientName: text(data.clientName, 120),
+    contactName: text(data.contactName, 120), contactEmail: text(data.contactEmail, 200),
+    preparedBy: text(data.preparedBy, 120) || 'Pronto Code', validUntil: text(data.validUntil, 40),
+    summary: text(data.summary, 4000), challenges: lines(data.challenges), outcomes: lines(data.outcomes),
+    deliverables: deliverables.slice(0, 25).map((item: unknown) => {
+      const v = item && typeof item === 'object' ? item as Record<string, unknown> : {};
+      return { name: text(v.name, 150), description: text(v.description, 1200) };
+    }).filter((v: { name: string }) => v.name),
+    timeline: text(data.timeline, 1500),
+    packages: packages.slice(0, 10).map((item: unknown) => {
+      const v = item && typeof item === 'object' ? item as Record<string, unknown> : {};
+      const amount = typeof v.amount === 'number' && Number.isFinite(v.amount) && v.amount > 0 && v.amount < 10000000
+        ? Math.round(v.amount * 100) / 100 : null;
+      const billing = ['one_time', 'monthly', 'per_candidate'].includes(String(v.billing))
+        ? v.billing as Package['billing'] : 'review';
+      const currency = text(v.currency, 3).toLowerCase();
+      return {
+        id: text(v.id, 80) || randomBytes(9).toString('base64url'),
+        name: text(v.name, 120), description: text(v.description, 1200), amount,
+        currency: /^[a-z]{3}$/.test(currency) ? currency : 'usd', billing
+      };
+    }).filter((v: Package) => v.name),
+    assumptions: lines(data.assumptions), exclusions: lines(data.exclusions),
+    terms: text(data.terms, 3000), reviewQuestions: lines(data.reviewQuestions)
+  };
+}
+
+export function response(data: unknown, status = 200): Response {
+  return Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+
+export function authorized(request: Request): boolean {
+  const expected = env('PROPOSALS_ADMIN_TOKEN');
+  const actual = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') || '';
+  if (!expected || !actual) return false;
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function noIndexHeaders(): Record<string, string> {
+  return { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' };
+}
+
+export function publicProposal(proposal: Proposal) {
+  const { transcript, sourceId, generationError, reviewQuestions, stripeSessionId, signature, ...safe } = proposal;
+  void transcript; void sourceId; void generationError; void reviewQuestions; void stripeSessionId;
+  return {
+    ...safe,
+    signature: signature ? { name: signature.name, packageId: signature.packageId, signedAt: signature.signedAt } : undefined,
+    checkoutAvailable: !!env('STRIPE_SECRET_KEY') && !!env('STRIPE_WEBHOOK_SECRET')
+  };
+}
+
+export async function dispatchGeneration(request: Request, proposalId: string): Promise<boolean> {
+  const url = new URL('/.netlify/functions/proposal-generate-background', request.url);
+  const sent = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('PROPOSALS_ADMIN_TOKEN')}` },
+    body: JSON.stringify({ id: proposalId })
+  });
+  return sent.status === 202;
+}
