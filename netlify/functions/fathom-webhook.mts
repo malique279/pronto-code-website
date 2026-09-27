@@ -25,14 +25,18 @@ export default async (request: Request, context: Context) => {
     return response({ error: 'Invalid webhook signature' }, 401);
   }
   const payload = JSON.parse(raw) as {
-    meeting_type?: string; meeting_title?: string; title?: string; transcript?: { speaker?: { display_name?: string }; text?: string; timestamp?: string }[];
+    calendar_invitees_domains_type?: string; meeting_title?: string; title?: string; transcript?: { speaker?: { display_name?: string }; text?: string; timestamp?: string }[];
+    calendar_invitees?: { name?: string; email?: string; is_external?: boolean }[];
     recorded_by?: { name?: string };
   };
-  if (payload.meeting_type && payload.meeting_type !== 'external') return response({ ignored: 'internal meeting' });
+  if (payload.calendar_invitees_domains_type === 'only_internal') return response({ ignored: 'internal meeting' });
   if (!Array.isArray(payload.transcript) || !payload.transcript.length) return response({ ignored: 'no transcript' });
+  const externalAttendees = (payload.calendar_invitees || []).filter(person => person.is_external)
+    .map(person => `${text(person.name, 120)} <${text(person.email, 200)}>`).join(', ');
   const transcript = [
     `Meeting: ${text(payload.meeting_title || payload.title, 300)}`,
     `Recorded by: ${text(payload.recorded_by?.name, 150)}`,
+    `External attendees: ${externalAttendees}`,
     ...payload.transcript.map(part => `${text(part.timestamp, 30)} ${text(part.speaker?.display_name, 120)}: ${text(part.text, 10000)}`)
   ].join('\n').slice(0, 200000);
   if (transcript.length < 80) return response({ ignored: 'transcript too short' });
