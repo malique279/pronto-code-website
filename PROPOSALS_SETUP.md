@@ -4,7 +4,7 @@
 
 Open `https://prontocode.net/proposals.html` and enter the `PROPOSALS_ADMIN_TOKEN` configured in Netlify. Fathom sends call transcripts to the webhook automatically; AI creates drafts without a manual upload step. The owner checks names, scope, pricing, dates, and terms before publishing a client link. Published proposals can be unpublished and edited until signed. Signed proposals are locked.
 
-The standard packages and deliverables are stored in the production Functions environment variable `PROPOSALS_DEFAULTS_JSON`; they are not committed to the public repository. The admin token is stored in `PROPOSALS_ADMIN_TOKEN`. Both are configured for the Netlify production Functions scope.
+The standard packages and deliverables are stored in the production environment variable `PROPOSALS_DEFAULTS_B64`; they are not committed to the public repository. The admin token is stored in `PROPOSALS_ADMIN_TOKEN`.
 
 ## Fathom
 
