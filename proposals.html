@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="proposal.css">
-  <script defer src="proposals.js"></script>
+  <link rel="stylesheet" href="proposal.css?v=20260928-inbox-preview">
+  <script defer src="proposals.js?v=20260928-inbox-preview"></script>
 </head>
 <body class="workspace-page">
   <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><img src="logo-badge.png" alt="Pronto Code"></a><span class="topbar-label">Proposal inbox <span class="private-chip">Private</span></span></header>
@@ -24,6 +24,7 @@
       <p id="login-error" class="message error" role="alert" hidden></p>
     </section>
     <div id="workspace" class="workspace-grid" hidden>
+      <div id="notice" class="message" role="status" hidden></div>
       <section id="inbox-panel" class="inbox-panel" aria-labelledby="inbox-title">
         <div class="panel-head"><div><div class="eyebrow">PRONTO CODE / AUTOMATION</div><h1 id="inbox-title">Proposal inbox</h1></div><button id="refresh" class="button secondary" type="button">Refresh inbox</button></div>
         <div id="inbox-count" class="muted small"></div>
@@ -32,7 +33,6 @@
       </section>
       <div id="work-panel" class="work-panel" hidden>
         <button id="back-to-inbox" class="text-button back-to-inbox" type="button">← Back to inbox</button>
-        <div id="notice" class="message" role="status" hidden></div>
         <section id="empty-state" class="create-panel" aria-labelledby="empty-title">
           <div class="eyebrow">FATHOM → PRONTO CODE</div>
           <h1 id="empty-title">Proposals appear here after your calls.</h1>

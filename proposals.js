@@ -51,9 +51,8 @@ function renderList() {
     return;
   }
   list.forEach(item => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `inbox-item${current?.id === item.id ? ' active' : ''}`;
+    const card = document.createElement('article');
+    card.className = `inbox-item${current?.id === item.id ? ' active' : ''}`;
     const head = document.createElement('span');
     head.className = 'inbox-item-head';
     const meta = document.createElement('span');
@@ -69,18 +68,43 @@ function renderList() {
     const subtitle = document.createElement('span');
     subtitle.className = 'inbox-item-subtitle';
     subtitle.textContent = item.title && item.title !== item.clientName ? item.title : item.status === 'queued' ? 'Creating proposal from transcript…' : 'Recruitment services proposal';
-    const action = document.createElement('span');
-    action.className = 'inbox-item-action';
-    action.textContent = 'Open proposal →';
-    button.append(head, title, subtitle, action);
-    button.addEventListener('click', () => loadProposal(item.id));
-    root.append(button);
+    const actions = document.createElement('div');
+    actions.className = 'inbox-item-actions';
+    if (['draft', 'published', 'signed'].includes(item.status)) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'button primary';
+      open.textContent = 'Open proposal ↗';
+      open.addEventListener('click', async () => {
+        open.disabled = true;
+        try { await openProposal(item.id); }
+        catch (error) { notice(error.message, true); open.disabled = false; }
+      });
+      actions.append(open);
+    }
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'button secondary';
+    edit.textContent = 'Review & edit';
+    edit.addEventListener('click', () => loadProposal(item.id));
+    actions.append(edit);
+    card.append(head, title, subtitle, actions);
+    root.append(card);
   });
 }
 
 async function refreshList() {
   list = await api('/api/proposals');
   renderList();
+}
+
+async function openProposal(id) {
+  const item = await api(`/api/proposals/${encodeURIComponent(id)}`);
+  if (!item.accessToken || !['draft', 'published', 'signed'].includes(item.status)) {
+    throw new Error('This proposal is not ready to view yet. Use Review & edit to check its status.');
+  }
+  sessionStorage.setItem(`pc_proposal_token_${item.id}`, item.accessToken);
+  location.assign(`/p/${encodeURIComponent(item.id)}.html`);
 }
 
 function packageCard(pkg = {}) {

@@ -51,6 +51,10 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .inbox-item:hover,.inbox-item.active{border-color:#d4a62e;background:#fffdf5}
 .inbox-item .status-chip{text-transform:uppercase}
 .back-to-inbox{display:inline-block;margin:0 0 .7rem}
+.inbox-item-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.9rem}
+.inbox-item-actions .button{font-size:.85rem;min-height:40px;padding:.55rem .95rem}
+.top-actions{align-items:center;gap:1rem;flex-wrap:wrap}
+.top-actions .print-button{margin-left:auto}
 .work-panel{max-width:1000px;margin:0 auto}
 .editor-panel{margin-top:0}
 @media(max-width:600px){.inbox-panel .panel-head{align-items:start}.inbox-panel .panel-head .button{font-size:.78rem;padding:.55rem .75rem}.inbox-list{grid-template-columns:1fr}.inbox-item{padding:1rem}.inbox-item-head{align-items:start}.inbox-item-source{font-size:.63rem}}

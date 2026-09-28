@@ -117,6 +117,11 @@ function render() {
   if (!proposal) return;
   root.replaceChildren();
   const actionBar = node('div', 'top-actions');
+  if (sessionStorage.getItem('pc_proposals_token')) {
+    const back = node('a', 'text-button', '← Back to inbox');
+    back.href = '/proposals.html';
+    actionBar.append(back);
+  }
   const print = node('button', 'print-button', 'Print / save PDF');
   print.type = 'button';
   print.addEventListener('click', () => window.print());
