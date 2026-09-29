@@ -10,7 +10,7 @@ export default async (request: Request, context: Context) => {
   const path = new URL(request.url).pathname;
   if (request.method === 'GET' && path === `/api/proposal/${id}`) return response(publicProposal(item));
   if (request.method === 'POST' && path.endsWith('/sign')) {
-    if (item.status !== 'published') return response({ error: 'This proposal has already been signed.' }, 409);
+    if (item.status !== 'published') return response({ error: item.status === 'signed' ? 'This proposal has already been signed.' : 'This draft must be published before a signature can be saved.' }, 409);
     if (item.validUntil && /^\d{4}-\d{2}-\d{2}$/.test(item.validUntil) && Date.now() > Date.parse(`${item.validUntil}T23:59:59Z`)) {
       return response({ error: 'This proposal has expired. Contact Pronto Code for an update.' }, 409);
     }

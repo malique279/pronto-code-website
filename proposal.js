@@ -77,20 +77,22 @@ function tokenGate(message = '') {
   box.append(form); root.append(box);
 }
 
-function signaturePad(canvas) {
+function signaturePad(canvas, onChange = () => {}) {
   const context = canvas.getContext('2d');
   context.lineWidth = 3;
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.strokeStyle = '#141414';
-  let drawing = false;
+  let activePointer = null;
   let hasInk = false;
   const point = event => {
     const rect = canvas.getBoundingClientRect();
     return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
   };
   canvas.addEventListener('pointerdown', event => {
-    drawing = true;
+    if (event.isPrimary === false || event.button !== 0 || activePointer !== null) return;
+    event.preventDefault();
+    activePointer = event.pointerId;
     hasInk = true;
     canvas.setPointerCapture(event.pointerId);
     const position = point(event);
@@ -98,16 +100,23 @@ function signaturePad(canvas) {
     context.moveTo(position.x, position.y);
     context.lineTo(position.x + .01, position.y + .01);
     context.stroke();
+    onChange();
   });
   canvas.addEventListener('pointermove', event => {
-    if (!drawing) return;
-    const position = point(event);
-    context.lineTo(position.x, position.y);
+    if (event.pointerId !== activePointer) return;
+    event.preventDefault();
+    const samples = event.getCoalescedEvents?.();
+    for (const sample of samples?.length ? samples : [event]) {
+      const position = point(sample);
+      context.lineTo(position.x, position.y);
+    }
     context.stroke();
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, () => { drawing = false; });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, event => {
+    if (event.pointerId === activePointer) activePointer = null;
+  });
   return {
-    clear() { context.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; },
+    clear() { context.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; activePointer = null; onChange(); },
     hasInk() { return hasInk; },
     image() { return canvas.toDataURL('image/png'); }
   };
@@ -224,21 +233,23 @@ function render() {
   const sign = node('section', 'proposal-section signature-section');
   const signHead = node('div', 'signature-head');
   const signTitle = node('div');
-  signTitle.append(node('span', 'section-number', '05 / ACCEPTANCE'), node('h2', '', proposal.status === 'signed' ? 'Proposal accepted' : proposal.status === 'draft' ? 'Draft for review' : 'Sign to start'));
-  signHead.append(signTitle, node('span', 'signature-state', proposal.status === 'signed' ? 'SIGNED' : proposal.status === 'draft' ? 'UNDER REVIEW' : 'AWAITING SIGNATURE'));
+  signTitle.append(node('span', 'section-number', 'ACCEPTANCE'), node('h2', '', proposal.status === 'signed' ? 'Proposal accepted' : 'Sign to start'));
+  signHead.append(signTitle, node('span', 'signature-state', proposal.status === 'signed' ? 'SIGNED' : proposal.status === 'draft' ? 'DRAFT / NOT YET PUBLISHED' : 'AWAITING SIGNATURE'));
   sign.append(signHead);
-  if (proposal.status === 'published') {
-    sign.append(node('p', '', 'Select a package above, draw your signature, and confirm your agreement.'));
+  if (proposal.status !== 'signed') {
+    const canSign = proposal.status === 'published';
+    sign.append(node('p', '', 'Draw your signature below to approve the selected partnership. Your signature is saved with this proposal.'));
+    if (!canSign) sign.append(node('p', 'signature-draft-note', 'This is a draft preview. You can try the signature pad; saving is available once Pronto Code publishes the proposal.'));
     const form = node('form', 'sign-form');
-    const canvasLabel = node('div', 'signature-canvas-label');
-    canvasLabel.append(node('span', '', 'Your signature'), node('span', '', 'DRAW WITH A MOUSE OR FINGER'));
     const canvas = node('canvas', 'signature-canvas');
     canvas.width = 900; canvas.height = 220;
-    canvas.setAttribute('aria-label', 'Draw your signature');
-    const pad = signaturePad(canvas);
+    canvas.setAttribute('aria-label', 'Draw your signature using a mouse, trackpad, or touchscreen');
+    const pad = signaturePad(canvas, () => updateSubmit());
+    const tools = node('div', 'signature-tools');
     const clear = node('button', 'text-button signature-clear', 'Clear signature');
     clear.type = 'button';
     clear.addEventListener('click', () => pad.clear());
+    tools.append(clear, node('span', 'signature-hint', 'DRAW WITH A MOUSE, TRACKPAD OR FINGER'));
     const nameLabel = node('label', '', 'Your full name');
     const nameInput = node('input'); nameInput.required = true; nameInput.maxLength = 120; nameInput.autocomplete = 'name';
     nameLabel.append(nameInput);
@@ -248,11 +259,20 @@ function render() {
     const consentLabel = node('label', 'consent');
     const consentInput = node('input'); consentInput.type = 'checkbox'; consentInput.required = true;
     consentLabel.append(consentInput, node('span', '', 'I am authorized to accept this proposal and agree to the scope, price, billing frequency, and terms shown.'));
-    const submit = node('button', 'button primary', 'Sign and accept proposal ↗'); submit.type = 'submit';
+    const submit = node('button', 'button primary signature-submit', 'Save signature ↗'); submit.type = 'submit';
+    let saving = false;
+    const updateSubmit = () => {
+      const chosen = root.querySelector('input[name="package"]:checked');
+      submit.disabled = saving || !canSign || !chosen || !pad.hasInk() || !consentInput.checked || nameInput.value.trim().length < 2 || !emailInput.value || !emailInput.validity.valid;
+    };
+    for (const input of [nameInput, emailInput, consentInput]) input.addEventListener('input', updateSubmit);
+    options.addEventListener('change', updateSubmit);
     const error = node('p', 'message error'); error.hidden = true; error.setAttribute('role', 'alert');
-    form.append(canvasLabel, canvas, clear, nameLabel, emailLabel, consentLabel, submit, error);
+    form.append(canvas, tools, nameLabel, emailLabel, consentLabel, submit, error);
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (saving || !canSign) return;
+      saving = true;
       submit.disabled = true;
       error.hidden = true;
       try {
@@ -267,8 +287,10 @@ function render() {
         if (!res.ok) throw new Error(data.error || 'Could not sign proposal.');
         proposal = data; render();
         document.querySelector('.signature-section')?.scrollIntoView({ behavior: 'smooth' });
-      } catch (cause) { error.textContent = cause.message; error.hidden = false; submit.disabled = false; }
+      } catch (cause) { error.textContent = cause.message; error.hidden = false; }
+      finally { saving = false; updateSubmit(); }
     });
+    updateSubmit();
     sign.append(form);
   } else if (proposal.status === 'signed') {
     if (proposal.signature) {
@@ -281,8 +303,6 @@ function render() {
       sign.append(node('div', 'signature-name', proposal.signature.name), node('p', '', `Signed ${new Date(proposal.signature.signedAt).toLocaleString()}`));
     }
     sign.append(node('p', '', 'Pronto Code will follow up with billing details for your selected package.'));
-  } else {
-    sign.append(node('h2', '', 'Draft for review'), node('p', '', 'This proposal is being reviewed by Pronto Code and is not ready for client acceptance.'));
   }
   root.append(sign);
 }

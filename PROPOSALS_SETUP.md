@@ -24,6 +24,8 @@ Set the production secret `SLACK_PROPOSALS_WEBHOOK_URL` to an incoming webhook f
 
 The proposal records the client's package selection, drawn signature, typed name, work email, and agreement. The $300 per candidate package is billed every two weeks based on candidates delivered. The $2,000 retainer and $500 software fee are billed monthly. Pronto Code follows up with billing details after acceptance.
 
+Every unsigned proposal displays a signature pad at the bottom, supporting a mouse, trackpad, pen, or touchscreen. Drafts allow a drawing preview, with saving disabled until published. On a published proposal, the client chooses a package, draws a signature, enters their name and email, and confirms the agreement before **Save signature** becomes available. The saved image and acceptance time remain on the signed proposal, which is then locked.
+
 ## Runtime
 
 The site uses Netlify Functions, Netlify Blobs for proposal state, and Netlify AI Gateway for transcript extraction. If AI Gateway is unavailable, the intake still saves an editable draft with standard packages and a review notice. Keep the dashboard token private. Each proposal has its own generated access token; the client needs both the link and token to view it. Unpublishing a proposal removes signing but retains private draft preview access.
