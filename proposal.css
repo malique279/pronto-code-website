@@ -70,16 +70,17 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .proposal-meta{margin-top:2.7rem;border-color:#5a5a5e;gap:1.6rem 2.5rem}
 .proposal-meta span{color:#ddd;font-size:.67rem}
 .proposal-meta strong{color:#fff;font-size:.88rem}
-.proposal-section{border-radius:0;margin:0;padding:clamp(2rem,5vw,4rem);border-top:0}
+.proposal-section{border-radius:0;margin:0;padding:clamp(2rem,5vw,4rem);border-top:0;text-align:left}
+.proposal-section p,.proposal-section li,.proposal-hero p{font-weight:400}
 .proposal-section h2{font-size:clamp(2rem,4vw,3.25rem);line-height:1.02;max-width:640px}
 .section-number{color:#7d5a00;letter-spacing:.15em;font-size:.7rem}
-.proposal-diagnosis{display:grid;grid-template-columns:minmax(190px,.7fr) minmax(0,1.3fr);gap:clamp(2rem,5vw,5rem)}
+.proposal-diagnosis{display:block}
 .proposal-diagnosis h2{font-size:clamp(2rem,3vw,2.7rem)}
-.diagnosis-lead{font-family:'Geist',sans-serif;font-size:clamp(1.35rem,2.5vw,2rem);font-weight:650;letter-spacing:-.035em;line-height:1.22;margin-bottom:1.4rem}
+.diagnosis-lead{font-family:'Inter',sans-serif;font-size:1rem;font-weight:400;letter-spacing:normal;line-height:1.6;margin-bottom:1rem}
 .diagnosis-copy{color:var(--muted);font-size:.95rem}
 .proposal-diagnosis h3{margin:2rem 0 .5rem}
 .proposal-program{background:#faf9f6}
-.program-intro{display:grid;grid-template-columns:1.3fr .7fr;align-items:end;gap:2rem;margin-bottom:2rem}
+.program-intro{display:block;margin-bottom:2rem}
 .program-intro p{color:#505050;font-size:.95rem}
 .program-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .program-card{background:#fff;border:1px solid var(--line);padding:clamp(1.25rem,2.5vw,2rem);min-height:225px}
