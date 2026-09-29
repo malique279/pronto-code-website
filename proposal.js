@@ -198,35 +198,28 @@ function render() {
   }
 
   const pricing = node('section', 'proposal-section proposal-investment');
-  pricing.append(node('span', 'section-number', '04 / INVESTMENT'), node('h2', '', 'Choose your engagement'), node('p', 'investment-intro', 'Select the partnership structure that fits your hiring plans. Fees are shown in USD.'));
-  const options = node('div', 'package-options');
-  (proposal.packages || []).forEach(pkg => {
-    const label = node('label', 'package-option');
-    const radio = node('input');
-    radio.type = 'radio'; radio.name = 'package'; radio.value = pkg.id;
-    radio.checked = proposal.signature?.packageId === pkg.id;
-    radio.disabled = proposal.status !== 'published';
+  const agreedInvestment = proposal.packages?.length === 1 ? proposal.packages[0] : null;
+  pricing.append(node('span', 'section-number', '04 / INVESTMENT'), node('h2', '', 'Your investment'), node('p', 'investment-intro', 'The engagement and billing terms for this proposal. Fees are shown in USD.'));
+  if (agreedInvestment) {
+    const pkg = agreedInvestment;
+    const card = node('article', 'investment-card');
     const detail = node('div');
     detail.append(node('strong', '', pkg.name));
     if (pkg.description) detail.append(node('p', '', pkg.description));
     const price = node('div', 'package-price');
     price.append(node('span', '', pkg.amount ? money(pkg) : 'Price to confirm'), node('small', '', billing(pkg)));
-    label.append(radio, detail, price);
-    options.append(label);
-  });
-  pricing.append(options);
-  if (proposal.status === 'published') {
-    const choiceError = node('p', 'investment-error', 'Select an option above to continue.');
-    choiceError.hidden = true;
-    const go = node('button', 'button primary investment-continue', 'Continue with selected option →');
+    card.append(detail, price);
+    pricing.append(card);
+  } else {
+    pricing.append(node('p', 'investment-pending', 'Investment details are being confirmed by Pronto Code.'));
+  }
+  if (proposal.status === 'published' && agreedInvestment) {
+    const go = node('button', 'button primary investment-continue', 'Continue to signature →');
     go.type = 'button';
     go.addEventListener('click', () => {
-      const selected = root.querySelector('input[name="package"]:checked');
-      if (!selected) { choiceError.hidden = false; root.querySelector('input[name="package"]')?.focus(); return; }
-      choiceError.hidden = true;
       root.querySelector('.signature-section')?.scrollIntoView({ behavior: 'smooth' });
     });
-    pricing.append(choiceError, go);
+    pricing.append(go);
   }
   root.append(pricing);
 
@@ -237,9 +230,11 @@ function render() {
   signHead.append(signTitle, node('span', 'signature-state', proposal.status === 'signed' ? 'SIGNED' : proposal.status === 'draft' ? 'DRAFT / NOT YET PUBLISHED' : 'AWAITING SIGNATURE'));
   sign.append(signHead);
   if (proposal.status !== 'signed') {
-    const canSign = proposal.status === 'published';
-    sign.append(node('p', '', 'Draw your signature below to approve the selected partnership. Your signature is saved with this proposal.'));
-    if (!canSign) sign.append(node('p', 'signature-draft-note', 'This is a draft preview. You can try the signature pad; saving is available once Pronto Code publishes the proposal.'));
+    const canSign = proposal.status === 'published' && !!agreedInvestment;
+    sign.append(node('p', '', 'Draw your signature below to accept this proposal and its investment. Your signature is saved with this proposal.'));
+    if (!canSign) sign.append(node('p', 'signature-draft-note', proposal.status === 'draft'
+      ? 'This is a draft preview. You can try the signature pad; saving is available once Pronto Code publishes the proposal.'
+      : 'The investment must be confirmed by Pronto Code before this proposal can be accepted.'));
     const form = node('form', 'sign-form');
     const canvas = node('canvas', 'signature-canvas');
     canvas.width = 900; canvas.height = 220;
@@ -262,11 +257,9 @@ function render() {
     const submit = node('button', 'button primary signature-submit', 'Save signature ↗'); submit.type = 'submit';
     let saving = false;
     const updateSubmit = () => {
-      const chosen = root.querySelector('input[name="package"]:checked');
-      submit.disabled = saving || !canSign || !chosen || !pad.hasInk() || !consentInput.checked || nameInput.value.trim().length < 2 || !emailInput.value || !emailInput.validity.valid;
+      submit.disabled = saving || !canSign || !pad.hasInk() || !consentInput.checked || nameInput.value.trim().length < 2 || !emailInput.value || !emailInput.validity.valid;
     };
     for (const input of [nameInput, emailInput, consentInput]) input.addEventListener('input', updateSubmit);
-    options.addEventListener('change', updateSubmit);
     const error = node('p', 'message error'); error.hidden = true; error.setAttribute('role', 'alert');
     form.append(canvas, tools, nameLabel, emailLabel, consentLabel, submit, error);
     form.addEventListener('submit', async event => {
@@ -276,12 +269,11 @@ function render() {
       submit.disabled = true;
       error.hidden = true;
       try {
-        const chosen = root.querySelector('input[name="package"]:checked')?.value;
-        if (!chosen) throw new Error('Select an engagement option above.');
+        if (!agreedInvestment) throw new Error('The investment must be confirmed before acceptance.');
         if (!pad.hasInk()) throw new Error('Draw your signature before accepting.');
         const res = await fetch(`/api/proposal/${encodeURIComponent(id)}/sign`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proposal-Token': clientToken }, cache: 'no-store',
-          body: JSON.stringify({ name: nameInput.value, email: emailInput.value, packageId: chosen, consent: consentInput.checked, signatureData: pad.image() })
+          body: JSON.stringify({ name: nameInput.value, email: emailInput.value, packageId: agreedInvestment.id, consent: consentInput.checked, signatureData: pad.image() })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not sign proposal.');
@@ -302,7 +294,7 @@ function render() {
       }
       sign.append(node('div', 'signature-name', proposal.signature.name), node('p', '', `Signed ${new Date(proposal.signature.signedAt).toLocaleString()}`));
     }
-    sign.append(node('p', '', 'Pronto Code will follow up with billing details for your selected package.'));
+    sign.append(node('p', '', 'Pronto Code will follow up with billing details for the agreed investment.'));
   }
   root.append(sign);
 }

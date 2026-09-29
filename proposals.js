@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 let token = sessionStorage.getItem('pc_proposals_token') || '';
 let current = null;
 let list = [];
+let packageChoices = [];
 
 function notice(message, error = false) {
   const box = $('notice');
@@ -111,13 +112,12 @@ function packageCard(pkg = {}) {
   const card = document.createElement('div');
   card.className = 'package-card';
   card.dataset.id = pkg.id || crypto.randomUUID().replaceAll('-', '');
-  card.innerHTML = `<div class="package-card-head"><strong>Package</strong><button class="package-remove" type="button">Remove</button></div><div class="form-grid"><label>Package name<input class="pkg-name" maxlength="120"></label><label>Price<input class="pkg-amount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Currency<input class="pkg-currency" maxlength="3" placeholder="USD"></label><label>Billing<select class="pkg-billing"><option value="review">Select billing</option><option value="one_time">One-time</option><option value="monthly">Monthly</option><option value="per_candidate">Per candidate</option></select></label></div><label class="wide-label">What this package includes<textarea class="pkg-description" rows="2"></textarea></label>`;
+  card.innerHTML = `<div class="package-card-head"><strong>Investment details</strong></div><div class="form-grid"><label>Package name<input class="pkg-name" maxlength="120"></label><label>Price<input class="pkg-amount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Currency<input class="pkg-currency" maxlength="3" placeholder="USD"></label><label>Billing<select class="pkg-billing"><option value="review">Select billing</option><option value="one_time">One-time</option><option value="monthly">Monthly</option><option value="per_candidate">Per candidate</option></select></label></div><label class="wide-label">What this package includes<textarea class="pkg-description" rows="2"></textarea></label>`;
   card.querySelector('.pkg-name').value = pkg.name || '';
   card.querySelector('.pkg-amount').value = pkg.amount ?? '';
   card.querySelector('.pkg-currency').value = (pkg.currency || 'usd').toUpperCase();
   card.querySelector('.pkg-billing').value = pkg.billing || 'review';
   card.querySelector('.pkg-description').value = pkg.description || '';
-  card.querySelector('.package-remove').addEventListener('click', () => card.remove());
   $('package-editor').append(card);
 }
 
@@ -149,11 +149,23 @@ function fillEditor(item) {
     questions.append(title, ul);
   }
   $('package-editor').replaceChildren();
-  (item.packages || []).forEach(packageCard);
+  const model = $('investment-model');
+  model.replaceChildren();
+  const addChoice = (value, title) => { const option = document.createElement('option'); option.value = value; option.textContent = title; model.append(option); };
+  addChoice('', 'Needs confirmation from the call');
+  packageChoices.forEach(pkg => addChoice(pkg.id, pkg.name));
+  addChoice('custom', 'Custom agreed investment');
+  if (item.packages?.length === 1) {
+    const pkg = item.packages[0];
+    if (!packageChoices.some(choice => choice.id === pkg.id)) addChoice(pkg.id, pkg.name);
+    model.value = pkg.id;
+    packageCard(pkg);
+  }
+  const evidence = $('investment-evidence');
+  evidence.hidden = !item.investmentEvidence;
+  evidence.textContent = item.investmentEvidence ? `From the call: “${item.investmentEvidence}”` : '';
   const editable = item.status === 'draft';
   $('editor').querySelectorAll('input,textarea,select').forEach(input => { input.disabled = !editable; });
-  $('add-package').hidden = !editable;
-  $('package-editor').querySelectorAll('.package-remove').forEach(button => { button.hidden = !editable; });
   $('save').hidden = !editable;
   $('publish').hidden = !editable;
   $('unpublish').hidden = item.status !== 'published';
@@ -220,7 +232,7 @@ async function save() {
 }
 
 async function showWorkspace() {
-  await refreshList();
+  await Promise.all([refreshList(), api('/api/proposal-packages').then(data => { packageChoices = data; })]);
   $('login').hidden = true;
   $('workspace').hidden = false;
   showInbox();
@@ -236,7 +248,14 @@ $('login-form').addEventListener('submit', async event => {
 $('logout').addEventListener('click', () => { token = ''; sessionStorage.removeItem('pc_proposals_token'); $('workspace').hidden = true; $('login').hidden = false; $('access-token').value = ''; });
 $('back-to-inbox').addEventListener('click', showInbox);
 $('refresh').addEventListener('click', () => refreshList().catch(error => notice(error.message, true)));
-$('add-package').addEventListener('click', () => packageCard());
+$('investment-model').addEventListener('change', () => {
+  const choice = packageChoices.find(pkg => pkg.id === $('investment-model').value);
+  $('package-editor').replaceChildren();
+  if (choice) packageCard(choice);
+  else if ($('investment-model').value === 'custom') packageCard();
+  $('f-terms').value = choice?.terms || '';
+  $('investment-evidence').hidden = true;
+});
 $('save').addEventListener('click', () => save().catch(error => notice(error.message, true)));
 $('publish').addEventListener('click', async () => { try { await save(); await patch('publish'); notice('Client link published.'); } catch (error) { notice(error.message, true); } });
 $('unpublish').addEventListener('click', async () => { try { await patch('unpublish'); notice('Proposal is back in draft.'); } catch (error) { notice(error.message, true); } });

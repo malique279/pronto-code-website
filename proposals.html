@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="proposal.css?v=20260928-signature-pad">
-  <script defer src="proposals.js?v=20260928-signature-pad"></script>
+  <link rel="stylesheet" href="proposal.css?v=20260928-agreed-investment">
+  <script defer src="proposals.js?v=20260928-agreed-investment"></script>
 </head>
 <body class="workspace-page">
   <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><img src="logo-badge.png" alt="Pronto Code"></a><span class="topbar-label">Proposal inbox <span class="private-chip">Private</span></span></header>
@@ -55,7 +55,9 @@
           <div class="form-grid"><label>Client challenges <small>One per line</small><textarea id="f-challenges" rows="4"></textarea></label><label>Desired outcomes <small>One per line</small><textarea id="f-outcomes" rows="4"></textarea></label></div>
           <label class="wide-label">Deliverables <small>One per line: title | description</small><textarea id="f-deliverables" rows="5"></textarea></label>
           <label class="wide-label">Timeline<textarea id="f-timeline" rows="3"></textarea></label>
-          <div class="package-editor-head"><h3>Packages &amp; pricing</h3><button id="add-package" class="button secondary" type="button">+ Add package</button></div>
+          <div class="package-editor-head"><h3>Agreed investment</h3></div>
+          <label class="wide-label">Agreed pricing model<select id="investment-model"></select></label>
+          <p id="investment-evidence" class="muted small" hidden></p>
           <div id="package-editor" class="package-editor"></div>
           <div class="form-grid"><label>Assumptions <small>One per line</small><textarea id="f-assumptions" rows="4"></textarea></label><label>Exclusions <small>One per line</small><textarea id="f-exclusions" rows="4"></textarea></label></div>
           <label class="wide-label">Terms<textarea id="f-terms" rows="4"></textarea></label>

@@ -100,6 +100,13 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .proposal-investment .package-option strong{font-size:1.1rem}
 .proposal-investment .package-price{font-size:1.25rem}
 .investment-continue{display:flex;margin-left:auto}
+.investment-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2rem;padding:1.5rem;margin:2rem 0;background:#fff;color:#111;border:2px solid var(--yellow);border-radius:13px}
+.investment-card strong{font-family:'Geist',sans-serif;font-size:1.25rem}
+.investment-card p{color:#555;font-size:.9rem;margin:.5rem 0 0}
+.investment-card .package-price{font-size:1.6rem}
+.investment-card .package-price small{color:#555}
+.investment-pending{border-top:1px solid #555;padding-top:1rem;color:#ddd}
+@media(max-width:600px){.investment-card{grid-template-columns:1fr;gap:1rem}.investment-card .package-price{text-align:left}}
 .investment-error{color:#ffe1a1;text-align:right;font-size:.85rem}
 .signature-section{position:relative;z-index:2;width:calc(100% - clamp(2rem,8vw,7rem));margin:-3.5rem auto 1.5rem;background:#fff;border:1px solid var(--line);box-shadow:0 20px 50px #00000012;border-radius:0}
 .signature-head{display:flex;justify-content:space-between;align-items:start;gap:1rem}

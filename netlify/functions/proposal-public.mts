@@ -21,8 +21,8 @@ export default async (request: Request, context: Context) => {
     if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || body.consent !== true) {
       return response({ error: 'Enter your full name and email, then confirm your agreement.' }, 400);
     }
-    const chosen = item.packages.find(p => p.id === packageId && p.amount && p.billing !== 'review');
-    if (!chosen) return response({ error: 'Select a valid package.' }, 400);
+    const chosen = item.packages.length === 1 ? item.packages[0] : undefined;
+    if (!chosen?.amount || chosen.billing === 'review' || chosen.id !== packageId) return response({ error: 'This proposal needs one confirmed investment before it can be accepted.' }, 400);
     const signatureData = text(body.signatureData, 300000);
     const encoded = signatureData.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/)?.[1];
     const imageBytes = encoded ? Buffer.from(encoded, 'base64') : null;

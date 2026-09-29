@@ -8,6 +8,8 @@ Each inbox card has **Open proposal** for the branded client page and **Review &
 
 The standard packages and deliverables are stored in the production environment variable `PROPOSALS_DEFAULTS_B64`; they are not committed to the public repository. Owner access uses the production secret variable `PROPOSALS_ADMIN_TOKEN`. The owner should save the dashboard token in a password manager; the inbox retains it only for the current browser session.
 
+Transcript analysis identifies the single agreed investment using the standard pricing catalog and saves the supporting transcript excerpt for the owner. Clients see only that investment, with no package selector. If the decision is unclear, the draft leaves its investment unconfirmed and adds a review question; the owner can confirm the model in **Review & edit**. Publishing requires exactly one priced investment. Client signatures always accept that investment.
+
 ## Fathom
 
 The **Pronto Code Proposal Webhook** API connection is registered in Fathom for `my_recordings` with transcript included. Its destination is `https://prontocode.net/api/fathom-webhook`. Intake uses the production secret variable `FATHOM_WEBHOOK_SECRET`. Both production secrets are marked secret in Netlify. On this site's plan, Netlify offers all scopes for these variables; the owner approved this setting. Neither credential belongs in the repository or URL.
@@ -24,7 +26,7 @@ Set the production secret `SLACK_PROPOSALS_WEBHOOK_URL` to an incoming webhook f
 
 The proposal records the client's package selection, drawn signature, typed name, work email, and agreement. The $300 per candidate package is billed every two weeks based on candidates delivered. The $2,000 retainer and $500 software fee are billed monthly. Pronto Code follows up with billing details after acceptance.
 
-Every unsigned proposal displays a signature pad at the bottom, supporting a mouse, trackpad, pen, or touchscreen. Drafts allow a drawing preview, with saving disabled until published. On a published proposal, the client chooses a package, draws a signature, enters their name and email, and confirms the agreement before **Save signature** becomes available. The saved image and acceptance time remain on the signed proposal, which is then locked.
+Every unsigned proposal displays a signature pad at the bottom, supporting a mouse, trackpad, pen, or touchscreen. Drafts allow a drawing preview, with saving disabled until published. On a published proposal, the client draws a signature, enters their name and email, and confirms the agreement before **Save signature** becomes available. The saved image, agreed investment, and acceptance time remain on the signed proposal, which is then locked.
 
 ## Runtime
 

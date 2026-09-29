@@ -38,6 +38,7 @@ export type Proposal = {
   exclusions: string[];
   terms: string;
   reviewQuestions: string[];
+  investmentEvidence?: string;
   generationError?: string;
   accessToken?: string;
   publishedAt?: string;
@@ -181,11 +182,14 @@ export function noIndexHeaders(): Record<string, string> {
 }
 
 export function publicProposal(proposal: Proposal) {
-  const { transcript, sourceId, generationError, reviewQuestions, accessToken, signature, ...safe } = proposal;
+  const { transcript, sourceId, generationError, reviewQuestions, investmentEvidence, accessToken, signature, ...safe } = proposal;
   void transcript; void sourceId; void generationError; void reviewQuestions;
   void accessToken;
+  void investmentEvidence;
   return {
     ...safe,
+    packages: signature ? proposal.packages.filter(pkg => pkg.id === signature.packageId) : proposal.packages.length === 1 ? proposal.packages : [],
+    terms: !signature && proposal.packages.length !== 1 ? '' : proposal.terms,
     signature: signature ? { name: signature.name, packageId: signature.packageId, signedAt: signature.signedAt, image: signature.image } : undefined
   };
 }
