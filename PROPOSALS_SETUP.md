@@ -10,6 +10,8 @@ The standard packages and deliverables are stored in the production environment 
 
 Transcript analysis identifies the single agreed investment using the standard pricing catalog and saves the supporting transcript excerpt for the owner. Clients see only that investment, with no package selector. If the decision is unclear, the draft leaves its investment unconfirmed and adds a review question; the owner can confirm the model in **Review & edit**. Publishing requires exactly one priced investment. Client signatures always accept that investment.
 
+The owner editor keeps the package dropdown. Use **Create package** to enter a new package's name, price, currency, billing type, description, and terms. **Save new package to dropdown** stores it in the private catalog for reuse; save the proposal's changes to apply it to that proposal. Future transcript analysis includes these saved packages alongside the standard ones. Catalog creation requires the dashboard token.
+
 ## Fathom
 
 The **Pronto Code Proposal Webhook** API connection is registered in Fathom for `my_recordings` with transcript included. Its destination is `https://prontocode.net/api/fathom-webhook`. Intake uses the production secret variable `FATHOM_WEBHOOK_SECRET`. Both production secrets are marked secret in Netlify. On this site's plan, Netlify offers all scopes for these variables; the owner approved this setting. Neither credential belongs in the repository or URL.

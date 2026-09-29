@@ -17,8 +17,9 @@ export function resolveInvestment(value: unknown, transcript: string, catalog: P
   return { packages: [selected], evidence, reviewQuestion: '' };
 }
 
-export function investmentTerms(pkg?: Package): string {
+export function investmentTerms(pkg?: Package & { terms?: string }): string {
   if (!pkg) return '';
+  if (pkg.terms) return text(pkg.terms, 3000);
   const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: pkg.currency.toUpperCase() }).format(pkg.amount || 0);
   const currency = pkg.currency.toUpperCase();
   const billing = pkg.billing === 'per_candidate'

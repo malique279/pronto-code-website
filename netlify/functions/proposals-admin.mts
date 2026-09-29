@@ -1,13 +1,18 @@
 import { randomBytes } from 'node:crypto';
 import type { Config, Context } from '@netlify/functions';
 import { authorized, dispatchGeneration, listProposals, normalizeDraft, readProposal, response, writeProposal } from './_shared/proposal.mts';
-import { standardPackages } from './_shared/standard.mts';
+import { createCatalogPackage, pricingCatalog } from './_shared/catalog.mts';
 import { analyzeInvestment, investmentReviewQuestion, investmentTerms } from './_shared/investment.mts';
 
 export default async (request: Request, context: Context) => {
   if (!authorized(request)) return response({ error: 'Invalid access token' }, 401);
   if (request.method === 'GET' && new URL(request.url).pathname === '/api/proposal-packages') {
-    return response(standardPackages().map(pkg => ({ ...pkg, terms: investmentTerms(pkg) })));
+    return response(await pricingCatalog(context));
+  }
+  if (request.method === 'POST' && new URL(request.url).pathname === '/api/proposal-packages') {
+    const body = await request.json().catch(() => ({})) as { package?: unknown; terms?: unknown };
+    try { return response(await createCatalogPackage(context, body.package, body.terms), 201); }
+    catch (error) { return response({ error: error instanceof Error ? error.message : 'Could not save the package.' }, 400); }
   }
   const id = context.params.id;
   if (request.method === 'GET' && !id) {
@@ -34,7 +39,7 @@ export default async (request: Request, context: Context) => {
     if (body.action === 'resolve-investment') {
       if (item.status !== 'draft') return response({ error: 'Unpublish before reviewing the investment.' }, 409);
       try {
-        const decision = await analyzeInvestment(item.transcript, standardPackages());
+        const decision = await analyzeInvestment(item.transcript, await pricingCatalog(context));
         const latest = await readProposal(context, id);
         if (!latest || latest.version !== item.version || latest.status !== 'draft') return response({ error: 'This proposal changed while its investment was being analyzed. Reload before trying again.' }, 409);
         const reviewQuestions = item.reviewQuestions.filter(question => question !== investmentReviewQuestion);

@@ -154,7 +154,7 @@ function fillEditor(item) {
   const addChoice = (value, title) => { const option = document.createElement('option'); option.value = value; option.textContent = title; model.append(option); };
   addChoice('', 'Needs confirmation from the call');
   packageChoices.forEach(pkg => addChoice(pkg.id, pkg.name));
-  addChoice('custom', 'Custom agreed investment');
+  addChoice('custom', 'Create a new package…');
   if (item.packages?.length === 1) {
     const pkg = item.packages[0];
     if (!packageChoices.some(choice => choice.id === pkg.id)) addChoice(pkg.id, pkg.name);
@@ -165,6 +165,8 @@ function fillEditor(item) {
   evidence.hidden = !item.investmentEvidence;
   evidence.textContent = item.investmentEvidence ? `From the call: “${item.investmentEvidence}”` : '';
   const editable = item.status === 'draft';
+  $('create-package').hidden = !editable;
+  $('save-new-package').hidden = true;
   $('editor').querySelectorAll('input,textarea,select').forEach(input => { input.disabled = !editable; });
   $('save').hidden = !editable;
   $('publish').hidden = !editable;
@@ -248,13 +250,30 @@ $('login-form').addEventListener('submit', async event => {
 $('logout').addEventListener('click', () => { token = ''; sessionStorage.removeItem('pc_proposals_token'); $('workspace').hidden = true; $('login').hidden = false; $('access-token').value = ''; });
 $('back-to-inbox').addEventListener('click', showInbox);
 $('refresh').addEventListener('click', () => refreshList().catch(error => notice(error.message, true)));
-$('investment-model').addEventListener('change', () => {
+function chooseInvestment() {
   const choice = packageChoices.find(pkg => pkg.id === $('investment-model').value);
   $('package-editor').replaceChildren();
   if (choice) packageCard(choice);
   else if ($('investment-model').value === 'custom') packageCard();
   $('f-terms').value = choice?.terms || '';
   $('investment-evidence').hidden = true;
+  $('save-new-package').hidden = $('investment-model').value !== 'custom';
+}
+$('investment-model').addEventListener('change', chooseInvestment);
+$('create-package').addEventListener('click', () => { $('investment-model').value = 'custom'; chooseInvestment(); $('package-editor').querySelector('.pkg-name')?.focus(); });
+$('save-new-package').addEventListener('click', async () => {
+  const button = $('save-new-package');
+  button.disabled = true;
+  try {
+    const pkg = collectEditor().packages[0];
+    const saved = await api('/api/proposal-packages', { method: 'POST', body: JSON.stringify({ package: pkg, terms: $('f-terms').value.trim() }) });
+    packageChoices.push(saved);
+    const option = document.createElement('option'); option.value = saved.id; option.textContent = saved.name; $('investment-model').append(option);
+    $('investment-model').value = saved.id;
+    chooseInvestment();
+    notice('New package saved to the dropdown. Save changes to apply it to this proposal.');
+  } catch (error) { notice(error.message, true); }
+  finally { button.disabled = false; }
 });
 $('save').addEventListener('click', () => save().catch(error => notice(error.message, true)));
 $('publish').addEventListener('click', async () => { try { await save(); await patch('publish'); notice('Client link published.'); } catch (error) { notice(error.message, true); } });
