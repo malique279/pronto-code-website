@@ -29,6 +29,10 @@ export type Proposal = {
   preparedBy: string;
   validUntil: string;
   summary: string;
+  problemHeadline?: string;
+  problem?: string;
+  solutionHeadline?: string;
+  solution?: string;
   challenges: string[];
   outcomes: string[];
   deliverables: { name: string; description: string }[];
@@ -102,7 +106,7 @@ export function newProposal(transcript: string, sourceId: string, id?: string): 
     id: id || randomBytes(24).toString('base64url'), status: 'queued', source: 'fathom', sourceId,
     createdAt: now, updatedAt: now, version: 1, transcript,
     title: text(transcript.match(/^Meeting:\s*(.*)$/m)?.[1], 120), clientName: '', contactName: '', contactEmail: '', preparedBy: 'Pronto Code', validUntil: '',
-    summary: '', challenges: [], outcomes: [], deliverables: [], timeline: '', packages: [],
+    summary: '', problemHeadline: '', problem: '', solutionHeadline: '', solution: '', challenges: [], outcomes: [], deliverables: [], timeline: '', packages: [],
     assumptions: [], exclusions: [], terms: '', reviewQuestions: [],
     accessToken: randomBytes(24).toString('base64url')
   };
@@ -122,7 +126,7 @@ function lines(value: unknown, limit = 15): string[] {
 
 export function normalizeDraft(value: unknown): Pick<Proposal,
   'title' | 'clientName' | 'contactName' | 'contactEmail' | 'preparedBy' | 'validUntil' |
-  'summary' | 'challenges' | 'outcomes' | 'deliverables' | 'timeline' | 'packages' |
+  'summary' | 'problemHeadline' | 'problem' | 'solutionHeadline' | 'solution' | 'challenges' | 'outcomes' | 'deliverables' | 'timeline' | 'packages' |
   'assumptions' | 'exclusions' | 'terms' | 'reviewQuestions'> {
   const data = value && typeof value === 'object' ? value as Record<string, unknown> : {};
   const packages = Array.isArray(data.packages) ? data.packages : [];
@@ -132,6 +136,8 @@ export function normalizeDraft(value: unknown): Pick<Proposal,
     contactName: text(data.contactName, 120), contactEmail: text(data.contactEmail, 200),
     preparedBy: text(data.preparedBy, 120) || 'Pronto Code', validUntil: text(data.validUntil, 40),
     summary: text(data.summary, 4000), challenges: lines(data.challenges), outcomes: lines(data.outcomes),
+    problemHeadline: text(data.problemHeadline, 150), problem: text(data.problem, 2400),
+    solutionHeadline: text(data.solutionHeadline, 150), solution: text(data.solution, 2400),
     deliverables: deliverables.slice(0, 25).map((item: unknown) => {
       const v = item && typeof item === 'object' ? item as Record<string, unknown> : {};
       return { name: text(v.name, 150), description: text(v.description, 1200) };

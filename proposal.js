@@ -11,9 +11,9 @@ function node(tag, className, content) {
   return element;
 }
 
-function section(number, heading) {
+function section(number, heading, label = 'PROPOSAL') {
   const wrap = node('section', 'proposal-section');
-  wrap.append(node('span', 'section-number', `${String(number).padStart(2, '0')} / PROPOSAL`), node('h2', '', heading));
+  wrap.append(node('span', 'section-number', `${String(number).padStart(2, '0')} / ${label}`), node('h2', '', heading));
   return wrap;
 }
 
@@ -152,26 +152,27 @@ function render() {
   hero.append(meta);
   root.append(hero);
 
-  if (proposal.challenges?.length || proposal.outcomes?.length) {
-    const diagnosis = node('section', 'proposal-section proposal-diagnosis');
+  let sectionNumber = 0;
+  const nextLabel = label => `${String(++sectionNumber).padStart(2, '0')} / ${label}`;
+  for (const [label, headline, body, fallback] of [
+    ['THE PROBLEM', proposal.problemHeadline || 'The challenge facing your business', proposal.problem, proposal.challenges],
+    ['THE SOLUTION', proposal.solutionHeadline || 'A clearer path to your hiring goals', proposal.solution, proposal.outcomes]
+  ]) {
+    const narrative = node('section', 'proposal-section proposal-diagnosis');
     const heading = node('div');
-    heading.append(node('span', 'section-number', '01 / THE OPPORTUNITY'), node('h2', '', 'What we heard'));
+    heading.append(node('span', 'section-number', nextLabel(label)), node('h2', '', headline));
     const detail = node('div');
-    const lead = proposal.challenges?.[0] || proposal.outcomes?.[0];
-    if (lead) detail.append(node('p', 'diagnosis-lead', lead));
-    (proposal.challenges || []).slice(1).forEach(value => detail.append(node('p', 'diagnosis-copy', value)));
-    if (proposal.outcomes?.length) {
-      detail.append(node('h3', '', 'The outcome we are working toward'));
-      addList(detail, proposal.outcomes);
-    }
-    diagnosis.append(heading, detail);
-    root.append(diagnosis);
+    const paragraphs = body ? body.split(/\n\s*\n/).map(value => value.trim()).filter(Boolean) : fallback || [];
+    if (!paragraphs.length) paragraphs.push('Pronto Code is confirming the details discussed in your call.');
+    paragraphs.forEach((value, index) => detail.append(node('p', index === 0 ? 'diagnosis-lead' : 'diagnosis-copy', value)));
+    narrative.append(heading, detail);
+    root.append(narrative);
   }
   if (proposal.deliverables?.length) {
     const program = node('section', 'proposal-section proposal-program');
     const intro = node('div', 'program-intro');
     const title = node('div');
-    title.append(node('span', 'section-number', '02 / SCOPE OF SERVICES'), node('h2', '', 'Your candidate sourcing system'));
+    title.append(node('span', 'section-number', nextLabel('SCOPE OF SERVICES')), node('h2', '', 'Your candidate sourcing system'));
     const copy = node('p', '', proposal.clientName
       ? `Please review the scope of services for ${proposal.clientName}’s candidate sourcing system.`
       : 'Please review the scope of services for your candidate sourcing system.');
@@ -188,7 +189,7 @@ function render() {
   }
 
   if (proposal.assumptions?.length || proposal.exclusions?.length || proposal.terms || proposal.timeline) {
-    const wrap = section(3, 'Working terms');
+    const wrap = section(++sectionNumber, 'Working terms', 'WORKING TERMS');
     if (proposal.terms) wrap.append(node('p', '', proposal.terms));
     if (proposal.timeline) { wrap.append(node('h3', '', 'Proposed timeline'), node('p', '', proposal.timeline)); }
     if (proposal.assumptions?.length) { wrap.append(node('h3', '', 'Assumptions')); addList(wrap, proposal.assumptions); }
@@ -198,7 +199,7 @@ function render() {
 
   const pricing = node('section', 'proposal-section proposal-investment');
   const agreedInvestment = proposal.packages?.length === 1 ? proposal.packages[0] : null;
-  pricing.append(node('span', 'section-number', '04 / INVESTMENT'), node('h2', '', 'Your investment'), node('p', 'investment-intro', 'The engagement and billing terms for this proposal. Fees are shown in USD.'));
+  pricing.append(node('span', 'section-number', nextLabel('INVESTMENT')), node('h2', '', 'Your investment'), node('p', 'investment-intro', 'The engagement and billing terms for this proposal. Fees are shown in USD.'));
   if (agreedInvestment) {
     const pkg = agreedInvestment;
     const card = node('article', 'investment-card');
@@ -225,7 +226,7 @@ function render() {
   const sign = node('section', 'proposal-section signature-section');
   const signHead = node('div', 'signature-head');
   const signTitle = node('div');
-  signTitle.append(node('span', 'section-number', 'ACCEPTANCE'), node('h2', '', proposal.status === 'signed' ? 'Proposal accepted' : 'Sign to start'));
+  signTitle.append(node('span', 'section-number', nextLabel('ACCEPTANCE')), node('h2', '', proposal.status === 'signed' ? 'Proposal accepted' : 'Sign to start'));
   signHead.append(signTitle, node('span', 'signature-state', proposal.status === 'signed' ? 'SIGNED' : proposal.status === 'draft' ? 'DRAFT / NOT YET PUBLISHED' : 'AWAITING SIGNATURE'));
   sign.append(signHead);
   if (proposal.status !== 'signed') {

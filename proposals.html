@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="proposal.css?v=20260928-white-scope-cards">
-  <script defer src="proposals.js?v=20260928-package-catalog"></script>
+  <script defer src="proposals.js?v=20260928-problem-solution"></script>
 </head>
 <body class="workspace-page">
   <header class="topbar"><a class="brand" href="/" aria-label="Pronto Code home"><img src="logo-badge.png" alt="Pronto Code"></a><span class="topbar-label">Proposal inbox <span class="private-chip">Private</span></span></header>
@@ -52,6 +52,12 @@
             <label>Valid until<input id="f-validUntil" type="date"></label>
           </div>
           <label class="wide-label">Overview<textarea id="f-summary" rows="4"></textarea></label>
+          <h3>01 / The problem</h3>
+          <label class="wide-label">Problem headline<input id="f-problemHeadline" maxlength="150"></label>
+          <label class="wide-label">Problem and business impact <small>Connect the call’s problem to lost time, revenue, or capacity to grow.</small><textarea id="f-problem" rows="5" maxlength="2400"></textarea></label>
+          <h3>02 / The solution</h3>
+          <label class="wide-label">Solution headline<input id="f-solutionHeadline" maxlength="150"></label>
+          <label class="wide-label">Solution and intended outcome <small>Describe the improved situation the system is designed to create.</small><textarea id="f-solution" rows="5" maxlength="2400"></textarea></label>
           <div class="form-grid"><label>Client challenges <small>One per line</small><textarea id="f-challenges" rows="4"></textarea></label><label>Desired outcomes <small>One per line</small><textarea id="f-outcomes" rows="4"></textarea></label></div>
           <label class="wide-label">Deliverables <small>One per line: title | description</small><textarea id="f-deliverables" rows="5"></textarea></label>
           <label class="wide-label">Timeline<textarea id="f-timeline" rows="3"></textarea></label>

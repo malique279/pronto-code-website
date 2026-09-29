@@ -134,7 +134,7 @@ function fillEditor(item) {
     : item.status === 'published' ? 'This client link is live. Unpublish before making changes.'
     : item.status === 'signed' ? 'The client has signed. This proposal is locked.'
     : 'This proposal is signed and locked.';
-  for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','timeline','terms']) $(`f-${key}`).value = item[key] || '';
+  for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','problemHeadline','problem','solutionHeadline','solution','timeline','terms']) $(`f-${key}`).value = item[key] || '';
   for (const key of ['challenges','outcomes','assumptions','exclusions']) $(`f-${key}`).value = joinLines(item[key]);
   $('f-deliverables').value = (item.deliverables || []).map(x => `${x.name} | ${x.description || ''}`).join('\n');
   $('source-transcript').textContent = item.transcript || '';
@@ -199,7 +199,7 @@ async function loadProposal(id) {
 
 function collectEditor() {
   const value = {};
-  for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','timeline','terms']) value[key] = $(`f-${key}`).value.trim();
+  for (const key of ['title','clientName','contactName','contactEmail','preparedBy','validUntil','summary','problemHeadline','problem','solutionHeadline','solution','timeline','terms']) value[key] = $(`f-${key}`).value.trim();
   for (const key of ['challenges','outcomes','assumptions','exclusions']) value[key] = splitLines($(`f-${key}`).value);
   value.deliverables = splitLines($('f-deliverables').value).map(line => {
     const index = line.indexOf('|');
