@@ -13,7 +13,7 @@ const html = `<!doctype html>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/proposal.css?v=20260928-clean-header">
+  <link rel="stylesheet" href="/proposal.css?v=20260928-square-header-bottom">
   <script defer src="/proposal.js?v=20260928-package-catalog"></script>
 </head>
 <body class="proposal-page">

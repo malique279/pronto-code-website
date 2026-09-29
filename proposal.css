@@ -61,7 +61,7 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 
 /* Proposal: bold editorial hierarchy with the site's black, cream, and yellow. */
 .proposal-shell{max-width:1040px;padding:clamp(1rem,3vw,2.5rem)}
-.proposal-hero{background:#151519;color:#fff;border:0;border-radius:18px;min-height:570px;padding:clamp(2.2rem,6vw,5rem);display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:0}
+.proposal-hero{background:#151519;color:#fff;border:0;border-radius:18px 18px 0 0;min-height:570px;padding:clamp(2.2rem,6vw,5rem);display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:0}
 
 .proposal-hero::after{content:'';position:absolute;width:250px;height:250px;border:32px solid #fff;border-radius:50%;right:-155px;bottom:-165px;opacity:.12}
 .proposal-hero .eyebrow{color:var(--yellow);max-width:75%;margin-bottom:1.15rem}
