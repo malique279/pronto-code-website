@@ -155,8 +155,8 @@ function render() {
   let sectionNumber = 0;
   const nextLabel = label => `${String(++sectionNumber).padStart(2, '0')} / ${label}`;
   for (const [label, headline, body, fallback] of [
-    ['THE PROBLEM', proposal.problemHeadline || 'The challenge facing your business', proposal.problem, proposal.challenges],
-    ['THE SOLUTION', proposal.solutionHeadline || 'A clearer path to your hiring goals', proposal.solution, proposal.outcomes]
+    ['THE PROBLEM', proposal.problemHeadline || 'What is slowing you down', proposal.problem, proposal.challenges],
+    ['THE SOLUTION', proposal.solutionHeadline || 'How we can help', proposal.solution, proposal.outcomes]
   ]) {
     const narrative = node('section', 'proposal-section proposal-diagnosis');
     const heading = node('div');
