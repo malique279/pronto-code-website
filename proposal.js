@@ -213,14 +213,6 @@ function render() {
   } else {
     pricing.append(node('p', 'investment-pending', 'Investment details are being confirmed by Pronto Code.'));
   }
-  if (proposal.status === 'published' && agreedInvestment) {
-    const go = node('button', 'button primary investment-continue', 'Continue to signature →');
-    go.type = 'button';
-    go.addEventListener('click', () => {
-      root.querySelector('.signature-section')?.scrollIntoView({ behavior: 'smooth' });
-    });
-    pricing.append(go);
-  }
   root.append(pricing);
 
   const sign = node('section', 'proposal-section signature-section');

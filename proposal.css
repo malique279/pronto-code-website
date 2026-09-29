@@ -99,7 +99,6 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .proposal-investment .package-option input{accent-color:#111}
 .proposal-investment .package-option strong{font-size:1.1rem}
 .proposal-investment .package-price{font-size:1.25rem}
-.investment-continue{display:flex;margin-left:auto}
 .investment-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2rem;padding:1.5rem;margin:2rem 0;background:#fff;color:#111;border:2px solid var(--yellow);border-radius:13px}
 .investment-card strong{font-family:'Geist',sans-serif;font-size:1.25rem}
 .investment-card p{color:#555;font-size:.9rem;margin:.5rem 0 0}
@@ -129,4 +128,4 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .saved-signature{display:block;max-width:min(100%,550px);max-height:160px;object-fit:contain;border-bottom:1px solid var(--line);margin:1rem 0}
 .signature-name{font-size:1.2rem}
 @media(max-width:720px){.proposal-hero{min-height:520px}.proposal-diagnosis,.program-intro,.program-grid{grid-template-columns:1fr}.proposal-section{padding:2rem 1.4rem}.signature-section{width:calc(100% - 1.2rem);margin-top:-2.5rem}.proposal-investment{padding-bottom:5rem}.proposal-investment .package-option{grid-template-columns:auto 1fr}.proposal-investment .package-price{grid-column:2;text-align:left}.signature-head{flex-direction:column}.sign-form{grid-template-columns:1fr}}
-@media print{.proposal-hero{min-height:auto}.proposal-section{break-inside:auto}.proposal-investment,.proposal-hero{print-color-adjust:exact;-webkit-print-color-adjust:exact}.signature-section{margin:0;width:100%;box-shadow:none}.signature-canvas,.signature-clear,.investment-continue{display:none!important}}
+@media print{.proposal-hero{min-height:auto}.proposal-section{break-inside:auto}.proposal-investment,.proposal-hero{print-color-adjust:exact;-webkit-print-color-adjust:exact}.signature-section{margin:0;width:100%;box-shadow:none}.signature-canvas,.signature-clear{display:none!important}}
