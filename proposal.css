@@ -54,7 +54,6 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .inbox-item-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.9rem}
 .inbox-item-actions .button{font-size:.85rem;min-height:40px;padding:.55rem .95rem}
 .top-actions{align-items:center;gap:1rem;flex-wrap:wrap}
-.top-actions .print-button{margin-left:auto}
 .work-panel{max-width:1000px;margin:0 auto}
 .editor-panel{margin-top:0}
 @media(max-width:600px){.inbox-panel .panel-head{align-items:start}.inbox-panel .panel-head .button{font-size:.78rem;padding:.55rem .75rem}.inbox-list{grid-template-columns:1fr}.inbox-item{padding:1rem}.inbox-item-head{align-items:start}.inbox-item-source{font-size:.63rem}}
@@ -127,5 +126,10 @@ h1,h2,h3,.inbox-item strong,.package-card-head strong,.deliverable strong,.packa
 .sign-form .message{grid-column:1/-1}
 .saved-signature{display:block;max-width:min(100%,550px);max-height:160px;object-fit:contain;border-bottom:1px solid var(--line);margin:1rem 0}
 .signature-name{font-size:1.2rem}
+.signed-download{width:calc(100% - clamp(2rem,8vw,7rem));margin:0 auto 2rem;display:flex;flex-direction:column;align-items:flex-start;gap:.75rem}
+.signed-download p{margin:0;font-size:.9rem;font-weight:400;color:#555}
+.signed-download-prompt{animation:pdf-button-nudge .6s ease-in-out .7s 1}
+@keyframes pdf-button-nudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@media(prefers-reduced-motion:reduce){.signed-download-prompt{animation:none}}
 @media(max-width:720px){.proposal-hero{min-height:520px}.proposal-diagnosis,.program-intro,.program-grid{grid-template-columns:1fr}.proposal-section{padding:2rem 1.4rem}.signature-section{width:calc(100% - 1.2rem);margin-top:-2.5rem}.proposal-investment{padding-bottom:5rem}.proposal-investment .package-option{grid-template-columns:auto 1fr}.proposal-investment .package-price{grid-column:2;text-align:left}.signature-head{flex-direction:column}.sign-form{grid-template-columns:1fr}}
-@media print{.proposal-hero{min-height:auto}.proposal-section{break-inside:auto}.proposal-investment,.proposal-hero{print-color-adjust:exact;-webkit-print-color-adjust:exact}.signature-section{margin:0;width:100%;box-shadow:none}.signature-canvas,.signature-clear{display:none!important}}
+@media print{.proposal-hero{min-height:auto}.proposal-section{break-inside:auto}.proposal-investment,.proposal-hero{print-color-adjust:exact;-webkit-print-color-adjust:exact}.signature-section{margin:0;width:100%;box-shadow:none}.signature-canvas,.signature-clear,.signed-download{display:none!important}}

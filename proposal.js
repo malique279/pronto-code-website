@@ -122,7 +122,7 @@ function signaturePad(canvas, onChange = () => {}) {
   };
 }
 
-function render() {
+function render({ justSigned = false } = {}) {
   if (!proposal) return;
   root.replaceChildren();
   const actionBar = node('div', 'top-actions');
@@ -131,11 +131,7 @@ function render() {
     back.href = '/proposals.html';
     actionBar.append(back);
   }
-  const print = node('button', 'print-button', 'Print / save PDF');
-  print.type = 'button';
-  print.addEventListener('click', () => window.print());
-  actionBar.append(print);
-  root.append(actionBar);
+  if (actionBar.childElementCount) root.append(actionBar);
 
   const hero = node('section', 'proposal-hero');
   hero.append(node('div', 'eyebrow', `PREPARED FOR ${proposal.clientName || 'YOUR TEAM'}`), node('h1', '', proposal.title || 'A focused plan for your hiring goals'));
@@ -269,8 +265,10 @@ function render() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not sign proposal.');
-        proposal = data; render();
-        document.querySelector('.signature-section')?.scrollIntoView({ behavior: 'smooth' });
+        proposal = data; render({ justSigned: true });
+        document.querySelector('.signed-download')?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'
+        });
       } catch (cause) { error.textContent = cause.message; error.hidden = false; }
       finally { saving = false; updateSubmit(); }
     });
@@ -289,6 +287,14 @@ function render() {
     sign.append(node('p', '', 'Pronto Code will follow up with billing details for the agreed investment.'));
   }
   root.append(sign);
+  if (proposal.status === 'signed') {
+    const download = node('div', 'signed-download');
+    const print = node('button', `button primary signed-pdf-button${justSigned ? ' signed-download-prompt' : ''}`, 'Save / download PDF ↓');
+    print.type = 'button';
+    print.addEventListener('click', () => window.print());
+    download.append(node('p', '', 'Save a copy of your signed proposal. Choose “Save as PDF” in the print window.'), print);
+    root.append(download);
+  }
 }
 
 async function load() {
