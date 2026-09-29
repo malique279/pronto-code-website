@@ -171,8 +171,10 @@ function render() {
     const program = node('section', 'proposal-section proposal-program');
     const intro = node('div', 'program-intro');
     const title = node('div');
-    title.append(node('span', 'section-number', '02 / THE RECRUITING PROGRAM'), node('h2', '', 'A focused plan to find the right candidates'));
-    const copy = node('p', '', proposal.timeline || 'We will align outreach, qualification, reporting, and communication around the roles discussed.');
+    title.append(node('span', 'section-number', '02 / SCOPE OF SERVICES'), node('h2', '', 'Your candidate sourcing system'));
+    const copy = node('p', '', proposal.clientName
+      ? `Please review the scope of services for ${proposal.clientName}’s candidate sourcing system.`
+      : 'Please review the scope of services for your candidate sourcing system.');
     intro.append(title, copy);
     const cards = node('div', 'program-grid');
     proposal.deliverables.forEach((item, index) => {
@@ -183,15 +185,12 @@ function render() {
     });
     program.append(intro, cards);
     root.append(program);
-  } else if (proposal.timeline) {
-    const timeline = section(2, 'Proposed timeline');
-    timeline.append(node('p', '', proposal.timeline));
-    root.append(timeline);
   }
 
-  if (proposal.assumptions?.length || proposal.exclusions?.length || proposal.terms) {
+  if (proposal.assumptions?.length || proposal.exclusions?.length || proposal.terms || proposal.timeline) {
     const wrap = section(3, 'Working terms');
     if (proposal.terms) wrap.append(node('p', '', proposal.terms));
+    if (proposal.timeline) { wrap.append(node('h3', '', 'Proposed timeline'), node('p', '', proposal.timeline)); }
     if (proposal.assumptions?.length) { wrap.append(node('h3', '', 'Assumptions')); addList(wrap, proposal.assumptions); }
     if (proposal.exclusions?.length) { wrap.append(node('h3', '', 'Outside this scope')); addList(wrap, proposal.exclusions); }
     root.append(wrap);
