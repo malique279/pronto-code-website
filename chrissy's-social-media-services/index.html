@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6f4">
+  <meta name="description" content="A social media content and management proposal for Chrissy, prepared by Malique Benbow of Pronto Code.">
+  <title>Chrissy — Social Media Proposal | Pronto Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --paper:#f8f6f4; --ink:#0c0c0e; --yellow:#fbc112; --pink:#d53c5b; --red:#d94432; --line:rgba(12,12,14,.18); --max:1380px; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-snap-type:y proximity; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+    a { color:inherit; }
+    button { font:inherit; }
+    ::selection { background:var(--yellow); color:var(--ink); }
+    .masthead { position:fixed; z-index:20; top:0; left:0; right:0; height:76px; display:flex; align-items:center; justify-content:space-between; padding:0 clamp(24px,5vw,80px); border-bottom:1px solid rgba(12,12,14,.12); background:rgba(248,246,244,.84); backdrop-filter:blur(16px); }
+    .brand { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:800; letter-spacing:.15em; text-decoration:none; white-space:nowrap; }
+    .brand-mark { display:inline-block; width:20px; height:20px; background:var(--yellow); border:2px solid var(--ink); transform:rotate(-12deg); }
+    .masthead-note { margin-left:auto; margin-right:24px; font-size:12px; color:#565353; letter-spacing:.04em; }
+    .counter { min-width:54px; text-align:right; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+    .progress { position:fixed; z-index:30; right:0; top:0; height:4px; width:0; background:linear-gradient(90deg,var(--yellow),var(--pink),var(--red)); transition:width .2s linear; }
+    main { overflow:hidden; }
+    .slide { min-height:100svh; display:flex; align-items:center; scroll-snap-align:start; padding:120px clamp(24px,7.2vw,116px) 70px; position:relative; border-bottom:1px solid var(--line); }
+    .inner { width:100%; max-width:var(--max); margin:0 auto; position:relative; }
+    .eyebrow { margin:0 0 26px; text-transform:uppercase; letter-spacing:.17em; font-size:12px; font-weight:800; }
+    .eyebrow .dash { display:inline-block; width:32px; height:2px; background:currentColor; vertical-align:middle; margin-right:12px; }
+    h1,h2,h3,p { margin-top:0; }
+    h1,h2 { font-family:"DM Sans",Inter,Arial,sans-serif; font-weight:600; letter-spacing:-.055em; }
+    h1 { font-size:clamp(58px,9.5vw,152px); line-height:.94; max-width:1140px; margin-bottom:36px; }
+    h2 { font-size:clamp(48px,6.4vw,104px); line-height:1.02; max-width:1120px; margin-bottom:32px; }
+    h3 { font-size:clamp(22px,2.2vw,32px); line-height:1.18; letter-spacing:-.035em; margin-bottom:12px; }
+    .lead { font-size:clamp(20px,2.1vw,30px); line-height:1.42; letter-spacing:-.035em; max-width:780px; }
+    .body { font-size:clamp(17px,1.4vw,21px); line-height:1.58; max-width:740px; }
+    .muted { color:#5c5754; }
+    .small { font-size:13px; line-height:1.5; }
+    .slide-index { position:absolute; bottom:38px; left:clamp(24px,7.2vw,116px); font-size:12px; font-weight:700; opacity:.55; }
+    .cover { background:var(--yellow); overflow:hidden; }
+    .cover:after { content:""; position:absolute; width:min(48vw,700px); aspect-ratio:1; border:1px solid rgba(12,12,14,.2); border-radius:50%; right:-11vw; bottom:-20vw; box-shadow:0 0 0 78px rgba(12,12,14,.035),0 0 0 156px rgba(12,12,14,.025); pointer-events:none; }
+    .cover .eyebrow { margin-bottom:42px; }
+    .cover h1 span { display:block; }
+    .cover h1 .serif { font-family:Georgia,serif; font-style:italic; font-weight:400; letter-spacing:-.075em; }
+    .cover .lead { max-width:610px; }
+    .cover-footer { display:flex; gap:12px; align-items:baseline; margin-top:70px; font-size:14px; }
+    .cover-footer strong { font-size:16px; }
+    .split { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(300px,.75fr); gap:clamp(40px,7vw,140px); align-items:end; }
+    .about .statement { font-size:clamp(25px,3.1vw,48px); line-height:1.2; letter-spacing:-.05em; margin:0; }
+    .about .statement em { font-family:Georgia,serif; font-weight:400; }
+    .about-detail { border-top:2px solid var(--ink); padding-top:24px; }
+    .about-detail p { font-size:clamp(17px,1.35vw,21px); line-height:1.55; }
+    .proof-scale { background:var(--ink); color:var(--paper); }
+    .proof-scale .eyebrow { color:var(--yellow); }
+    .proof-scale h2 { max-width:970px; }
+    .metric-row { display:grid; grid-template-columns:repeat(3,1fr); gap:32px; border-top:1px solid rgba(255,255,255,.28); padding-top:30px; margin-top:60px; }
+    .metric-value { font-family:"DM Sans",Inter,sans-serif; font-size:clamp(52px,6.4vw,100px); line-height:1; letter-spacing:-.065em; color:var(--yellow); margin-bottom:12px; }
+    .metric-label { font-size:16px; line-height:1.5; max-width:270px; }
+    .results { align-items:flex-start; padding-top:128px; padding-bottom:90px; }
+    .results h2 { font-size:clamp(42px,5.3vw,76px); margin-bottom:20px; }
+    .results-intro { display:flex; justify-content:space-between; align-items:end; gap:40px; margin-bottom:34px; }
+    .results-intro .body { margin:0; max-width:540px; }
+    .evidence-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .evidence { margin:0; background:#fff; border:1px solid var(--ink); padding:16px; min-width:0; }
+    .evidence a { display:block; text-decoration:none; }
+    .evidence img { display:block; width:100%; height:auto; border:1px solid #e5e5e5; }
+    .evidence figcaption { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; font-size:13px; font-weight:700; }
+    .evidence figcaption span:last-child { color:#756f6a; font-weight:500; }
+    .results-note { margin:20px 0 0; color:#69625d; font-size:12px; line-height:1.55; max-width:810px; }
+    .opportunity { background:#efebe5; }
+    .opportunity h2 { max-width:1090px; }
+    .opportunity h2 em { font-family:Georgia,serif; font-weight:400; color:var(--pink); }
+    .opportunity-bottom { display:grid; grid-template-columns:1.1fr 1fr; gap:10vw; margin-top:80px; border-top:2px solid var(--ink); padding-top:28px; }
+    .opportunity-bottom p { margin:0; }
+    .track { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+    .track-item { border-left:1px solid var(--ink); padding-left:16px; font-size:17px; line-height:1.4; }
+    .track-item b { display:block; color:var(--pink); margin-bottom:9px; }
+    .process { background:var(--paper); }
+    .process h2 { max-width:1000px; }
+    .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:0; margin-top:58px; border-top:2px solid var(--ink); }
+    .step { padding:26px 24px 0 0; margin-right:24px; border-right:1px solid var(--line); }
+    .step:last-child { border-right:0; margin-right:0; }
+    .step-num { color:var(--red); font-size:14px; font-weight:800; margin-bottom:28px; }
+    .step p { font-size:16px; line-height:1.55; margin-bottom:0; }
+    .services { background:#fff; }
+    .service-columns { display:grid; grid-template-columns:1fr 1fr; gap:9vw; margin-top:62px; }
+    .service-list { list-style:none; margin:0; padding:0; border-top:2px solid var(--ink); }
+    .service-list li { display:flex; align-items:baseline; gap:18px; padding:21px 0; border-bottom:1px solid var(--line); font-size:clamp(18px,1.6vw,25px); letter-spacing:-.025em; font-weight:600; }
+    .service-list li span { color:var(--pink); font-size:12px; font-weight:800; min-width:20px; }
+    .service-foot { margin-top:26px; font-size:15px; line-height:1.6; color:#5e5852; }
+    .outcomes { background:var(--ink); color:var(--paper); }
+    .outcomes h2 { max-width:1050px; }
+    .outcome-path { display:grid; grid-template-columns:repeat(4,1fr); margin-top:68px; border-top:1px solid rgba(255,255,255,.38); }
+    .outcome-item { padding:25px 24px 0 0; margin-right:24px; border-right:1px solid rgba(255,255,255,.25); }
+    .outcome-item:last-child { border-right:0; margin-right:0; }
+    .outcome-item b { display:block; color:var(--yellow); font-size:clamp(24px,2vw,31px); letter-spacing:-.035em; margin-bottom:13px; }
+    .outcome-item p { font-size:16px; line-height:1.55; color:#ddd8d2; }
+    .outcomes .body { margin-top:58px; color:#ddd8d2; }
+    .offer { background:var(--yellow); }
+    .offer h2 { max-width:980px; }
+    .offer-layout { display:grid; grid-template-columns:1.1fr .9fr; gap:9vw; align-items:end; }
+    .price { font-family:"DM Sans",Inter,sans-serif; font-size:clamp(58px,8vw,128px); line-height:.95; font-weight:700; letter-spacing:-.075em; margin:24px 0 12px; white-space:nowrap; }
+    .price small { font-family:Inter,sans-serif; font-size:clamp(18px,1.8vw,27px); font-weight:500; letter-spacing:-.025em; white-space:normal; }
+    .offer-rule { border-top:2px solid var(--ink); padding-top:25px; }
+    .free { font-size:clamp(31px,3.3vw,52px); line-height:1.12; letter-spacing:-.055em; font-weight:700; margin-bottom:20px; }
+    .offer-note { font-size:clamp(17px,1.4vw,21px); line-height:1.55; max-width:510px; }
+    .endline { margin-top:78px; padding-top:17px; border-top:1px solid rgba(12,12,14,.35); display:flex; justify-content:space-between; gap:16px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
+    @media (max-width:900px) {
+      .slide { padding:120px 24px 76px; min-height:100svh; }
+      .slide-index { left:24px; }
+      .split,.opportunity-bottom,.offer-layout { grid-template-columns:1fr; gap:38px; }
+      .metric-row { gap:20px; }
+      .steps,.outcome-path { grid-template-columns:repeat(2,1fr); row-gap:32px; }
+      .step:nth-child(2),.outcome-item:nth-child(2) { border-right:0; margin-right:0; }
+      .service-columns { gap:40px; }
+      .results-intro { display:block; }
+    }
+    @media (max-width:640px) {
+      html { scroll-snap-type:none; }
+      .masthead { height:62px; padding:0 20px; }
+      .masthead-note { display:none; }
+      .slide { min-height:100svh; padding:98px 22px 80px; }
+      .slide-index { left:22px; bottom:24px; }
+      h1 { font-size:clamp(56px,14vw,82px); }
+      h2 { font-size:clamp(44px,11vw,68px); }
+      .cover:after { width:92vw; right:-42vw; bottom:-30vw; }
+      .cover-footer { margin-top:52px; flex-wrap:wrap; }
+      .metric-row { grid-template-columns:1fr; margin-top:40px; gap:25px; }
+      .metric-value { margin-bottom:4px; }
+      .metric-label { max-width:none; }
+      .results { padding-top:100px; }
+      .results h2 { font-size:44px; }
+      .evidence-grid { grid-template-columns:1fr; }
+      .evidence { padding:10px; }
+      .evidence figcaption { font-size:12px; }
+      .opportunity-bottom { margin-top:50px; }
+      .track { grid-template-columns:1fr; gap:18px; }
+      .steps,.outcome-path,.service-columns { grid-template-columns:1fr; }
+      .step,.outcome-item { border-right:0; border-bottom:1px solid var(--line); margin:0; padding:20px 0; }
+      .outcome-item { border-bottom-color:rgba(255,255,255,.25); }
+      .step-num { margin-bottom:12px; }
+      .service-columns { gap:36px; margin-top:40px; }
+      .service-list li { padding:17px 0; }
+      .price { white-space:normal; }
+      .endline { margin-top:54px; }
+    }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .progress { transition:none; } }
+  </style>
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+  <header class="masthead">
+    <a class="brand" href="https://prontocode.net/" aria-label="Pronto Code home"><span class="brand-mark" aria-hidden="true"></span>PRONTO CODE</a>
+    <span class="masthead-note">A proposal prepared for Chrissy</span>
+    <span class="counter" aria-live="off"><span id="current">01</span> / 09</span>
+  </header>
+  <main>
+    <section class="slide cover" id="intro" aria-labelledby="intro-title">
+      <div class="inner">
+        <p class="eyebrow"><span class="dash"></span>Social media proposal · Prepared for Chrissy</p>
+        <h1 id="intro-title"><span>Your work.</span><span class="serif">More seen.</span></h1>
+        <p class="lead">A content and social media plan designed to put your nail artistry in front of more potential clients.</p>
+        <div class="cover-footer"><span>Presented by</span><strong>Malique Benbow</strong><span>· Pronto Code</span></div>
+      </div><span class="slide-index">01 / 09</span>
+    </section>
+
+    <section class="slide about" id="about" aria-labelledby="about-title">
+      <div class="inner split">
+        <div><p class="eyebrow"><span class="dash"></span>About me</p><h2 id="about-title">I build marketing around business results.</h2><p class="statement">I’m <em>Malique Benbow.</em> For two years, I’ve helped ecommerce and service businesses turn attention into customers.</p></div>
+        <div class="about-detail"><p>I’ve created social content and managed paid advertising for businesses at different stages, from growing accounts to brands with large audiences.</p><p class="muted">The goal is never to post for the sake of posting. The content should make people notice the work, trust the business, and take the next step.</p></div>
+      </div><span class="slide-index">02 / 09</span>
+    </section>
+
+    <section class="slide proof-scale" id="experience" aria-labelledby="experience-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>Why I can help</p><h2 id="experience-title">Experience with real audiences and real sales.</h2><p class="lead">I’ve worked on marketing for brands with audiences as large as 350,000 followers, as well as several accounts above 10,000.</p>
+        <div class="metric-row"><div><div class="metric-value">350k</div><div class="metric-label">followers on the largest brand account I’ve supported</div></div><div><div class="metric-value">10k+</div><div class="metric-label">followers on multiple other accounts I’ve supported</div></div><div><div class="metric-value">2 yrs</div><div class="metric-label">creating content and running marketing for businesses</div></div></div>
+      </div><span class="slide-index">03 / 09</span>
+    </section>
+
+    <section class="slide results" id="proof" aria-labelledby="proof-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>Past client results</p><div class="results-intro"><h2 id="proof-title">The work behind<br>the numbers.</h2><p class="body">These are dashboard snapshots from businesses I’ve supported. They show the kind of traffic and sales outcomes I keep in view when planning content.</p></div>
+        <div class="evidence-grid">
+          <figure class="evidence"><a href="assets/reem-gamal.png" target="_blank" rel="noopener" aria-label="Open Reem Gamal results screenshot at full size"><img src="assets/reem-gamal.png" alt="Reem Gamal dashboard: 26,137 sessions, EGP 622,999.60 in total sales, and 484 orders for March 22 to April 21, 2025" loading="lazy"></a><figcaption><span>Reem Gamal</span><span>26,137 sessions · 484 orders ↗</span></figcaption></figure>
+          <figure class="evidence"><a href="assets/maomi.png" target="_blank" rel="noopener" aria-label="Open MaoMi results screenshot at full size"><img src="assets/maomi.png" alt="MaoMi dashboard: 5,267 sessions, EGP 134,044 in total sales, and 76 orders for April 6 to April 21, 2025" loading="lazy"></a><figcaption><span>MaoMi</span><span>EGP 134,044 sales · +79% ↗</span></figcaption></figure>
+          <figure class="evidence"><a href="assets/simplicity-gallery.png" target="_blank" rel="noopener" aria-label="Open Simplicity Gallery results screenshot at full size"><img src="assets/simplicity-gallery.png" alt="Simplicity Gallery dashboard: 8,895 sessions, EGP 182,105 in total sales, and 139 orders for April 1 to April 5, 2025" loading="lazy"></a><figcaption><span>Simplicity Gallery</span><span>8,895 sessions · +88% ↗</span></figcaption></figure>
+          <figure class="evidence"><a href="assets/kloth-comfy.png" target="_blank" rel="noopener" aria-label="Open Kloth Comfy results screenshot at full size"><img src="assets/kloth-comfy.png" alt="Kloth Comfy dashboard: 7,100 sessions, EGP 179,136.20 in total sales, and 133 orders for April 1 to April 21, 2025" loading="lazy"></a><figcaption><span>Kloth Comfy</span><span>EGP 179,136 sales · 133 orders ↗</span></figcaption></figure>
+        </div><p class="results-note">Screenshots supplied by Malique. Each dashboard covers a different business and reporting period. Past client performance does not guarantee the same result for Chrissy.</p>
+      </div><span class="slide-index">04 / 09</span>
+    </section>
+
+    <section class="slide opportunity" id="opportunity" aria-labelledby="opportunity-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>The opportunity</p><h2 id="opportunity-title">Great nail work deserves a feed that <em>shows it clearly.</em></h2><p class="lead">A potential client can’t book what they haven’t seen. Consistent, well-made content helps more people discover your work and feel confident reaching out.</p>
+        <div class="opportunity-bottom"><p class="body">The challenge I’d solve is the time and planning it takes to turn salon work into a steady stream of content. I’d handle that process with you, so your craft stays the focus.</p><div class="track"><div class="track-item"><b>01</b>See the quality</div><div class="track-item"><b>02</b>Trust the artist</div><div class="track-item"><b>03</b>Ask to book</div></div></div>
+      </div><span class="slide-index">05 / 09</span>
+    </section>
+
+    <section class="slide process" id="process" aria-labelledby="process-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>How I’d solve it</p><h2 id="process-title">One simple content system, handled for you.</h2><p class="lead">We’d capture your work in batches at the salon, then turn that footage into content planned for the platforms where clients spend their time.</p>
+        <div class="steps"><div class="step"><div class="step-num">01 / RESEARCH</div><h3>Find the angles</h3><p>Study the market and identify content ideas that fit your work, style, and potential clients.</p></div><div class="step"><div class="step-num">02 / FILM</div><h3>Record in batches</h3><p>Film with you at your salon every two weeks, capturing the details and process behind your sets.</p></div><div class="step"><div class="step-num">03 / CREATE</div><h3>Make it ready</h3><p>Script, edit, design, write captions, and prepare content for publishing.</p></div><div class="step"><div class="step-num">04 / REVIEW</div><h3>Learn what works</h3><p>Report growth statistics every two weeks and adjust future ideas around the response.</p></div></div>
+      </div><span class="slide-index">06 / 09</span>
+    </section>
+
+    <section class="slide services" id="services" aria-labelledby="services-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>Services included</p><h2 id="services-title">From idea to published content.</h2><p class="lead">I take care of the planning and production so you have a stronger, more consistent presence without carrying the content workload yourself.</p>
+        <div class="service-columns"><div><ul class="service-list"><li><span>01</span>Market and content research</li><li><span>02</span>Content ideas and ad scripts</li><li><span>03</span>Salon batch filming</li><li><span>04</span>Short video and Reel editing</li></ul></div><div><ul class="service-list"><li><span>05</span>Static posts and carousels</li><li><span>06</span>Captions and publishing</li><li><span>07</span>Instagram and TikTok management</li><li><span>08</span>Growth reporting every two weeks</li></ul><p class="service-foot">Facebook is included if it’s an active channel for your business. Paid ad spend is separate from this content and management service.</p></div></div>
+      </div><span class="slide-index">07 / 09</span>
+    </section>
+
+    <section class="slide outcomes" id="outcomes" aria-labelledby="outcomes-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>What this moves toward</p><h2 id="outcomes-title">More than views.<br>More reasons to book.</h2><p class="lead">The content is designed to move people from first seeing your work to asking about an appointment.</p>
+        <div class="outcome-path"><div class="outcome-item"><b>Visibility</b><p>Show more potential clients what you do through consistent, platform-ready posts.</p></div><div class="outcome-item"><b>Engagement</b><p>Give viewers a reason to save, share, comment, and return to your page.</p></div><div class="outcome-item"><b>Enquiries</b><p>Help interested viewers understand your style and feel ready to message you.</p></div><div class="outcome-item"><b>Customers</b><p>Support the path from social discovery to actual salon bookings.</p></div></div><p class="body">Every two weeks, I’ll review the numbers with you so we can see what gets attention and improve the next content batch.</p>
+      </div><span class="slide-index">08 / 09</span>
+    </section>
+
+    <section class="slide offer" id="offer" aria-labelledby="offer-title">
+      <div class="inner"><p class="eyebrow"><span class="dash"></span>The offer</p><h2 id="offer-title">Try the full service for one week. Decide after you see it.</h2><div class="offer-layout"><div><div class="price">JMD 35,000 <small>/ month</small></div><p class="body">For ongoing social media management and content creation, including batch filming and reporting.</p></div><div class="offer-rule"><p class="free">Your first week is free.</p><p class="offer-note">I’ll run the full-service process as a demo. If you like the work and want to continue, we move into the monthly retainer. If it isn’t the right fit, there’s no retainer to pay.</p></div></div><div class="endline"><span>Prepared for Chrissy</span><span>Malique Benbow · Pronto Code</span></div>
+      </div><span class="slide-index">09 / 09</span>
+    </section>
+  </main>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const counter = document.querySelector('#current');
+    const progress = document.querySelector('.progress');
+    const update = () => {
+      const y = window.scrollY + window.innerHeight * .45;
+      let active = 0;
+      for (let i = 0; i < slides.length; i++) if (slides[i].offsetTop <= y) active = i;
+      counter.textContent = String(active + 1).padStart(2, '0');
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = `${max > 0 ? window.scrollY / max * 100 : 0}%`;
+    };
+    addEventListener('scroll', update, {passive:true});
+    addEventListener('resize', update);
+    addEventListener('keydown', event => {
+      if (event.target.closest('a, button, input, textarea, select')) return;
+      if (event.key === 'ArrowDown' || event.key === 'PageDown') {
+        const i = Math.min(slides.length - 1, Number(counter.textContent));
+        slides[i].scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+        event.preventDefault();
+      }
+      if (event.key === 'ArrowUp' || event.key === 'PageUp') {
+        const i = Math.max(0, Number(counter.textContent) - 2);
+        slides[i].scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+        event.preventDefault();
+      }
+    });
+    update();
+  </script>
+</body>
+</html>
